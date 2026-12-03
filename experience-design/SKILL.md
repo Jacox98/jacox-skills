@@ -77,6 +77,7 @@ Done when a full critique pass finds nothing above `minor` (or the third pass ha
 - **Design brief** next to the spec, where `docs/agents/issue-tracker.md` puts feature material (for a local tracker, `.scratch/<feature-slug>/design.md`): the one-sentence brief, the flow diagram, each screen's job, hierarchy, copy and states, the product decisions, and one desktop and one phone screenshot per screen copied beside it. Say which path produced the screens, and add the canvas link when one exists. The spec writer turns this into user stories and interaction decisions; the implementers build from it.
 - **`DESIGN.md`** at the repo root: the product's personality in one line, a pointer to the tokens file and component library (never a copy of their values), and the reusable patterns this run settled: how empty states, errors, confirmations, forms and lists look and speak. Patterns only, never per-journey details.
 - **`JOURNEYS.md`**: rewrite this journey's steps as designed, set its status to `Designed`, and list the states each step must handle.
+- **`EXPERIMENTS.md`** when the journey comes from an opportunity: one entry, written before the build, with the hypothesis, the metric and its source, and the window's kill date (format in [OPPORTUNITIES.md](../product-audit/OPPORTUNITIES.md#the-experiment-how-an-opportunity-earns-its-place)). If nobody can read the metric, say so in the brief: that is a `learnability` finding for the audit.
 
 Fill `next` with `to-spec` for this journey, then `journey-proof` once it is built.
 
@@ -87,5 +88,5 @@ Fill `next` with `to-spec` for this journey, then `journey-proof` once it is bui
 - `fail`: the journey cannot be designed (contradictory requirements, missing product); findings say why.
 
 ```json
-{"verdict":"ok|ask|fail","summary":"","findings":[],"decisions":[],"questions":[],"artifacts":[".scratch/<feature-slug>/design.md","DESIGN.md","JOURNEYS.md"],"next":[]}
+{"verdict":"ok|ask|fail","summary":"","findings":[],"decisions":[],"questions":[],"artifacts":[".scratch/<feature-slug>/design.md","DESIGN.md","JOURNEYS.md","EXPERIMENTS.md"],"next":[]}
 ```

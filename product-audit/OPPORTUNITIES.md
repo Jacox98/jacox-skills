@@ -2,7 +2,7 @@
 
 What an audit may propose beyond fixing what is broken: the kinds of idea worth naming, and the evidence each one needs before it is written down. `product-audit` fills this in its step 5; `experience-design` designs one once the owner picks it.
 
-An **opportunity** is not a finding. It has no severity, it never blocks a verdict, and it never outranks an open `Must`: a product that cannot finish its core job does not need more ideas. Findings say what is wrong today; opportunities say what the product could be worth next.
+An **opportunity** is not a finding. It has no severity, it never blocks a verdict, and it never outranks an open `Must`: a product that cannot finish its core job does not need more ideas. Findings say what is wrong today; opportunities say what the product could be worth next. One that ships is judged by an **experiment** (`EXPERIMENTS.md`), not by opinion.
 
 ## The rule that keeps them honest
 
@@ -41,7 +41,7 @@ Two types on the same idea means one opportunity, not two. Name the type that ca
 ```markdown
 ## Opportunities
 
-### O1 <title> — Candidate | Designing | Building | Dropped (<date>, <reason>)
+### O1 <title> — Candidate | Designing | Building | Shipped | Dropped (<date>, <reason>)
 
 **Type:** data-already-held · **For:** <who> · **Effort:** M · **Confidence:** observed
 **Evidence:** <path, route, screenshot or signal id>
@@ -49,7 +49,33 @@ Two types on the same idea means one opportunity, not two. Name the type that ca
 **Not included:** <what this is not>
 ```
 
-A `Dropped` opportunity keeps its reason and its date: the next audit must not propose it again. An opportunity the owner picks goes to `grilling` first (`next`), never straight to `to-spec`: it is new behaviour, and its decisions are the owner's.
+A `Dropped` opportunity keeps its reason and its date: the next audit must not propose it again. An opportunity the owner picks goes to `grilling` first (`next`), never straight to `to-spec`: it is new behaviour, and its decisions are the owner's. `Shipped` means the change merged, and it needs an experiment (below) before anyone can call it a success.
+
+## The experiment: how an opportunity earns its place
+
+An opportunity that ships without a number to judge it is a guess with a release date. Before the build, `experience-design` writes one experiment into `EXPERIMENTS.md` at the repo root; `product-audit` reads the result and closes the opportunity. The data file belongs to the project; this section is its format.
+
+```markdown
+## E1 — <the opportunity's title>
+
+**Opportunity:** O1
+**Hypothesis:** <who does what differently, and the change that would show it>
+**Metric:** <the number, exactly as it is read> — target <value>, baseline <value or "unknown">
+**Source:** <where the number comes from: SIGNALS.md#S5, a dashboard, a log path, an event name>
+**Window:** <start> → <kill date>
+**Status:** Running | Won | Lost | Inconclusive | Overdue
+**Result:** <the number, the date it was read, and what it means; empty while Running>
+```
+
+Rules:
+
+- One experiment per opportunity that ships. No experiment, no claim that it worked.
+- The metric is defined **before** the build and its source is named. A metric nobody can read is `Inconclusive` with that reason, and the gap is a `learnability` finding.
+- The **kill date** ends the window. Past it with no result, the status becomes `Overdue`: the audit records one decision naming the opportunity — continue with a new window, change the metric, or drop it. Never move the date silently.
+- `Won`: the opportunity stays as built; the result is the decision's evidence.
+- `Lost`: the audit proposes `Dropped` with the result as evidence, or a follow-up through `grilling`; it never iterates silently.
+- `Inconclusive`: one more window with a different metric, as a new experiment (`E2`) linked to the same opportunity. After two, drop it or escalate to the owner.
+- Never invent a number: a source you cannot read is `Inconclusive`, not a guess.
 
 ## The signals file
 

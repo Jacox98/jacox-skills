@@ -66,6 +66,8 @@ In maintenance, the host asks `product-audit` for the next feature. The audit or
 
 When no `Must` is open, `next[0]` may instead be an **opportunity** (`O1`, `O2`, … from [OPPORTUNITIES.md](../product-audit/OPPORTUNITIES.md)) routed to `grilling`. The host starts that run at the grill station, never at spec: an opportunity is new behaviour whose decisions belong to the owner. The owner's input to the audit is `SIGNALS.md`, which the host passes as `signals` and nobody but the owner writes.
 
+At the same maintenance run the audit closes the experiments in `EXPERIMENTS.md`: a `Lost` result is evidence for the next objective, an `Overdue` one is a decision the owner sees before another round, and a shipped opportunity without an experiment is a `learnability` finding.
+
 ## Blocking rules the host enforces
 
 - Verify cannot `pass` with an open `blocker` or `major` finding, or with the gate red.

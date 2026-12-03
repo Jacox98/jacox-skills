@@ -262,3 +262,25 @@ test("every section of the finished bar is named in the README", () => {
   const readme = read("README.md").toLowerCase();
   for (const section of sections) assert.ok(readme.includes(section), `README names ${section}`);
 });
+
+test("every durable file in OPERATING is named by a skill", () => {
+  const operating = read("product-audit/OPERATING.md");
+  const table = operating.slice(operating.indexOf("## Durable files"));
+  const names = [...table.matchAll(/^\| `([^`]+)`/gm)].map((match) => match[1]);
+  assert.ok(names.includes("EXPERIMENTS.md"), "the durable-files table lists EXPERIMENTS.md");
+  for (const name of names) {
+    assert.ok(
+      skills.some((skill) => read(`${skill}/SKILL.md`).includes(name)),
+      `${name} is named by at least one skill`,
+    );
+  }
+});
+
+test("the opportunity record is the same in the catalog and the audit", () => {
+  const line = (text) => /^### O1 .*$/m.exec(text)?.[0];
+  assert.equal(
+    line(read("product-audit/OPPORTUNITIES.md")),
+    line(read("product-audit/SKILL.md")),
+    "the template in JOURNEYS.md matches the catalog",
+  );
+});

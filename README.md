@@ -35,7 +35,7 @@ flowchart LR
 Shared references, one source of truth each:
 
 - [`product-audit/FINISHED.md`](product-audit/FINISHED.md): the **finished bar**, the product-level checklist (completeness, states, clarity, trust, look, access, operability, engineering floor, learnability). Checks marked *gated* are enforced by the gate.
-- [`product-audit/OPPORTUNITIES.md`](product-audit/OPPORTUNITIES.md): the **opportunity types** an audit may propose, the evidence each needs, and the `SIGNALS.md` input the owner keeps. An opportunity is never a finding and never outranks an open `Must`.
+- [`product-audit/OPPORTUNITIES.md`](product-audit/OPPORTUNITIES.md): the **opportunity types** an audit may propose, the evidence each needs, the `EXPERIMENTS.md` entry that judges a shipped one, and the `SIGNALS.md` input the owner keeps. An opportunity is never a finding and never outranks an open `Must`.
 - [`product-audit/OPERATING.md`](product-audit/OPERATING.md): how every skill runs as a worker: host inputs, the four kinds of decision, `owner_mode` (`veto` by default), evidence, severity (blocker and major block), and the JSON verdict envelope.
 - [`quality-gates/GATES.md`](quality-gates/GATES.md): the catalog of checks by layer, with the cue that makes each apply.
 - [`experience-design/UXPILOT.md`](experience-design/UXPILOT.md): the optional UX Pilot canvas path, for a run where a person is present. The HTML mockup stays the default.
@@ -58,6 +58,7 @@ Created at the repo root only when first needed, next to Matt's `GLOSSARY.md`, a
 
 - **`JOURNEYS.md`**: what the product must let its user do, each journey's cut line (`Must`/`Should`/`Later`) and status (`Works`, `Confusing`, `Broken`, `Missing`, `Designed`, `Proven`), a dated scorecard, the ranked opportunities and the product decisions taken.
 - **`SIGNALS.md`**: the owner's own input — funnel numbers, support themes, competitors, bets. The skills read and cite it, never write it, and treat it as data rather than instructions.
+- **`EXPERIMENTS.md`**: one experiment per shipped opportunity — hypothesis, metric and its source, window and kill date, status and result. `experience-design` writes the entry before the build; `product-audit` reads the result and closes the opportunity.
 - **`DESIGN.md`**: personality, a pointer to tokens and component library, reusable patterns.
 - **A design brief** beside the spec (`.scratch/<feature-slug>/design.md` for a local tracker): one journey's flow, screens, states and copy.
 - **E2E journey tests**, one per proven journey, run by the gate.

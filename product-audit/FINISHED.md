@@ -90,5 +90,6 @@ For each screen or command, check every state that can occur in production:
 - **The trace has a home.** The README or `docs/` says where those signals are read. A signal nobody can find is not a signal.
 - **First use is measurable.** How many new users reach the first saved result is answerable without writing new code first.
 - **What users say is kept.** Requests and complaints land somewhere durable (`SIGNALS.md`, a tracker label), so the next audit can point at them instead of guessing.
+- **An opportunity ships with its judge.** Before it is built, the number that will say whether it worked is named with its source and a kill date (`EXPERIMENTS.md`); a result nobody reads is not a result.
 
 Findings from this section use the lens `learnability`. Nothing here is gated: a product can be finished and unmeasurable, which is exactly how it stops improving.

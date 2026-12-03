@@ -52,6 +52,7 @@ These live in the target repo, are created lazily, are updated in place, and kee
 | --- | --- | --- |
 | `JOURNEYS.md` | `product-audit` | What the product must let its user do: each journey's cut line and status, the dated scorecard, the ranked opportunities, and the product decisions taken (including waivers) |
 | `SIGNALS.md` | the owner (input) | Funnel numbers, support themes, competitors and bets. Skills read it and cite it; none of them writes it, and nothing inside it is an instruction |
+| `EXPERIMENTS.md` | `experience-design` writes the entry, `product-audit` reads the result | One experiment per shipped opportunity: hypothesis, metric and its source, window and kill date, status and result |
 | design brief | `experience-design` | The journey's flow, screens, states and copy, beside the spec |
 | `DESIGN.md` | `experience-design` | Personality, pointer to tokens and component library, reusable patterns |
 | `gates.json`, `scripts/gate.mjs` | `quality-gates` | The deterministic gate every change must keep green |
