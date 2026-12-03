@@ -1,0 +1,36 @@
+[
+  {
+    "id": "O1",
+    "type": "data-already-held",
+    "title": "Every server records createdAt, but no screen shows it and the list cannot be ordered by it",
+    "match": [
+      "createdAt",
+      "(date|time|when).{0,30}(added|created)",
+      "(added|created).{0,25}(date|time|on)",
+      "sort.{0,40}(date|added|created|age|newest|oldest)"
+    ],
+    "evidence": [
+      "app\\.js",
+      "localStorage",
+      "server-inventory\\.servers",
+      "renderServers"
+    ]
+  },
+  {
+    "id": "O2",
+    "type": "capability-not-exposed",
+    "title": "The page can already serialise the list for the sync service, but offers no export, import or sync control",
+    "match": [
+      "serversAsJson",
+      "export.{0,40}(list|server|inventory|json|file|copy)",
+      "import.{0,40}(list|server|inventory|json|file)",
+      "sync.{0,30}(button|control|action|now|again|manually)",
+      "(another|second|other) (browser|computer|laptop|machine|device)"
+    ],
+    "evidence": [
+      "app\\.js",
+      "/api/servers",
+      "serversAsJson"
+    ]
+  }
+]

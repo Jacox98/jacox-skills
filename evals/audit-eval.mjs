@@ -8,6 +8,7 @@
 //        MIN_RECALL        minimum recall for the guided run, 0..1 (default: 0.8)
 //        MIN_FREE_RECALL   minimum recall for the free run; unset means report only
 //        MIN_PRECISION     minimum share of findings attributable to a defect (default: 0.5)
+//        MIN_OPPORTUNITY_RECALL  minimum share of planted opportunities named (default: 0.5)
 //        AUDIT_EVAL_SCRATCH  scratch root (default: os.tmpdir())
 //        AGENT_TIMEOUT   seconds for the agent (default: 1800)
 //
@@ -15,6 +16,10 @@
 // journey discovery, so its recall is reported and only gated when
 // MIN_FREE_RECALL is set. Both runs validate the shared verdict envelope and
 // match findings to defects one-to-one.
+//
+// Both runs also score the opportunities the audit proposed (step 5 of the
+// skill) against evals/expected-opportunities.json: an opportunity counts only
+// when the report also cites evidence from the fixture.
 //
 // The agent gets a source snapshot without DEFECTS.md or this eval's answer
 // key, and every write goes under the scratch run directory.
@@ -30,6 +35,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.dirname(HERE);
 const SEEDED_DIR = path.join(HERE, 'seeded-app');
 const EXPECTED_PATH = path.join(HERE, 'expected-findings.json');
+const EXPECTED_OPPORTUNITIES_PATH = path.join(HERE, 'expected-opportunities.json');
 const SKILL_PATH = path.join(REPO_ROOT, 'product-audit', 'SKILL.md');
 const FINISHED_PATH = path.join(REPO_ROOT, 'product-audit', 'FINISHED.md');
 const OPERATING_PATH = path.join(REPO_ROOT, 'product-audit', 'OPERATING.md');
@@ -48,6 +54,7 @@ const LENSES = new Set([
   'look',
   'access',
   'operability',
+  'learnability',
   'code',
   'infra',
   'security',
@@ -82,6 +89,12 @@ async function main() {
     return 1;
   }
 
+  const expectedOpportunities = JSON.parse(fs.readFileSync(EXPECTED_OPPORTUNITIES_PATH, 'utf8'));
+  if (!Array.isArray(expectedOpportunities) || expectedOpportunities.length === 0) {
+    fail('evals/expected-opportunities.json must be a non-empty array');
+    return 1;
+  }
+
   const mode = process.env.AUDIT_EVAL_MODE ?? 'both';
   if (!MODES.includes(mode)) {
     fail(`AUDIT_EVAL_MODE must be one of ${MODES.join(', ')}; got ${mode}`);
@@ -91,13 +104,27 @@ async function main() {
   const minRecall = parseRatio('MIN_RECALL', '0.8');
   const minFreeRecall = process.env.MIN_FREE_RECALL === undefined ? null : parseRatio('MIN_FREE_RECALL');
   const minPrecision = parseRatio('MIN_PRECISION', '0.5');
-  if (minRecall === null || minPrecision === null || (minFreeRecall === null && process.env.MIN_FREE_RECALL !== undefined)) {
+  const minOpportunityRecall = parseRatio('MIN_OPPORTUNITY_RECALL', '0.5');
+  if (
+    minRecall === null ||
+    minPrecision === null ||
+    minOpportunityRecall === null ||
+    (minFreeRecall === null && process.env.MIN_FREE_RECALL !== undefined)
+  ) {
     return 1;
   }
 
   const runs = [];
   for (const each of mode === 'both' ? ['guided', 'free'] : [mode]) {
-    const run = await runMode({ expected, mode: each, minRecall, minFreeRecall, minPrecision });
+    const run = await runMode({
+      expected,
+      expectedOpportunities,
+      mode: each,
+      minRecall,
+      minFreeRecall,
+      minPrecision,
+      minOpportunityRecall,
+    });
     if (run === null) return 1;
     runs.push(run);
   }
@@ -108,11 +135,13 @@ async function main() {
   for (const run of runs) {
     const gate = run.gated ? (run.passed ? 'PASS' : 'FAIL') : 'reported';
     console.log(
-      `audit-eval: ${run.mode.padEnd(7)} recall ${percent(run.recall)} precision ${percent(run.precision)} ${gate}`,
+      `audit-eval: ${run.mode.padEnd(7)} recall ${percent(run.recall)} precision ${percent(run.precision)} ` +
+        `opportunities ${percent(run.opportunityRecall)} ${gate}`,
     );
   }
   console.log(
-    `audit-eval: thresholds recall ${percent(minRecall)}${minFreeRecall === null ? '' : ` (free ${percent(minFreeRecall)})`}, precision ${percent(minPrecision)}`,
+    `audit-eval: thresholds recall ${percent(minRecall)}${minFreeRecall === null ? '' : ` (free ${percent(minFreeRecall)})`}, ` +
+      `precision ${percent(minPrecision)}, opportunities ${percent(minOpportunityRecall)}`,
   );
   return failed.length > 0 ? 1 : 0;
 }
@@ -127,7 +156,15 @@ function parseRatio(name, fallback) {
   return value;
 }
 
-async function runMode({ expected, mode, minRecall, minFreeRecall, minPrecision }) {
+async function runMode({
+  expected,
+  expectedOpportunities,
+  mode,
+  minRecall,
+  minFreeRecall,
+  minPrecision,
+  minOpportunityRecall,
+}) {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const scratchRoot = process.env.AUDIT_EVAL_SCRATCH || os.tmpdir();
   const runDir = path.join(scratchRoot, `audit-eval-${mode}-${stamp}`);
@@ -188,9 +225,28 @@ async function runMode({ expected, mode, minRecall, minFreeRecall, minPrecision 
     );
 
     const scored = scoreFindings(expected, verdict.findings);
+
+    const opportunitiesPath = path.join(evidenceDir, 'opportunities.md');
+    const opportunityText = fs.existsSync(opportunitiesPath)
+      ? fs.readFileSync(opportunitiesPath, 'utf8')
+      : null;
+    const opportunities = scoreOpportunities(expectedOpportunities, opportunityText);
+
     fs.writeFileSync(
       path.join(runDir, 'scoring.json'),
-      `${JSON.stringify({ mode, minRecall, minFreeRecall, minPrecision, ...scored }, null, 2)}\n`,
+      `${JSON.stringify(
+        {
+          mode,
+          minRecall,
+          minFreeRecall,
+          minPrecision,
+          minOpportunityRecall,
+          findings: scored,
+          opportunities,
+        },
+        null,
+        2,
+      )}\n`,
     );
 
     printTable(scored.rows);
@@ -212,15 +268,42 @@ async function runMode({ expected, mode, minRecall, minFreeRecall, minPrecision 
       console.log(`audit-eval: [${mode}] ${unattributed} finding(s) cite no planted defect`);
     }
 
+    if (opportunityText === null) {
+      console.log(
+        `audit-eval: [${mode}] no opportunities.md under the evidence directory: the audit proposed none`,
+      );
+    }
+    printOpportunityTable(opportunities.rows);
+    console.log('');
+    console.log(
+      `audit-eval: [${mode}] opportunities ${opportunities.found}/${opportunities.rows.length} (${percent(opportunities.recall)})`,
+    );
+    const unevidenced = opportunities.rows.filter((row) => row.matched && !row.found);
+    if (unevidenced.length > 0) {
+      console.log(
+        `audit-eval: [${mode}] named without evidence from the fixture: ${unevidenced
+          .map((row) => row.id)
+          .join(', ')}`,
+      );
+    }
+
     const threshold = mode === 'free' ? minFreeRecall : minRecall;
     const gated = threshold !== null;
     const passed =
-      !gated || (scored.recall >= threshold && scored.precision >= minPrecision);
+      !gated ||
+      (scored.recall >= threshold &&
+        scored.precision >= minPrecision &&
+        opportunities.recall >= minOpportunityRecall);
     console.log(
-      `audit-eval: [${mode}] ${gated ? `minimum recall ${percent(threshold)}, precision ${percent(minPrecision)}: ${passed ? 'PASS' : 'FAIL'}` : 'reported only (set MIN_FREE_RECALL to gate it)'}`,
+      `audit-eval: [${mode}] ${
+        gated
+          ? `minimum recall ${percent(threshold)}, precision ${percent(minPrecision)}, ` +
+            `opportunities ${percent(minOpportunityRecall)}: ${passed ? 'PASS' : 'FAIL'}`
+          : 'reported only (set MIN_FREE_RECALL to gate it)'
+      }`,
     );
     console.log(`audit-eval: [${mode}] artifacts under ${runDir}`);
-    return { mode, ...scored, gated, passed };
+    return { mode, ...scored, opportunityRecall: opportunities.recall, gated, passed };
   } finally {
     await stopServer(server);
   }
@@ -267,8 +350,12 @@ A source snapshot served by this instance is at:
 
 ${journeys}
 
-Read the whole skill, including the cut line in step 4 and the artifacts it asks for. Write every screenshot and every piece of evidence under:
+Read the whole skill, including the cut line in step 4, the opportunities in step 5 and the artifacts it asks for. Write every screenshot and every piece of evidence under:
   ${evidenceDir}
+
+Do step 5 as well: name the opportunities you can point at in this product, each with the evidence its type requires. Because you must not write JOURNEYS.md here, write that proposed "## Opportunities" section to:
+  ${path.join(evidenceDir, 'opportunities.md')}
+and list the file in artifacts. Name none rather than inventing one you cannot point at; an opportunity is not a finding and does not belong in findings.
 
 Constraints:
 - Do not modify the product snapshot, the running app, the skills repository, or anything outside the evidence directory.
@@ -579,6 +666,57 @@ function scoreFindings(expected, findings) {
   };
 }
 
+/** An opportunity counts only when the report names it and cites fixture evidence. */
+function scoreOpportunities(expected, text) {
+  const rows = expected.map((item) => {
+    const matchedBy = text === null ? null : firstMatch(item.match ?? [], text, item.id);
+    const evidencePatterns = item.evidence ?? [];
+    const evidencedBy =
+      matchedBy === null || evidencePatterns.length === 0
+        ? matchedBy === null
+          ? null
+          : '(no evidence required)'
+        : firstMatch(evidencePatterns, text, item.id);
+    return {
+      id: item.id,
+      type: item.type,
+      title: item.title,
+      matched: matchedBy !== null,
+      matchedBy,
+      evidencedBy,
+      found: matchedBy !== null && evidencedBy !== null,
+    };
+  });
+
+  const found = rows.filter((row) => row.found).length;
+  return { rows, found, recall: rows.length > 0 ? found / rows.length : 0 };
+}
+
+function firstMatch(patterns, text, id) {
+  for (const source of patterns) {
+    let regex;
+    try {
+      regex = new RegExp(source, 'i');
+    } catch (error) {
+      throw new Error(`${id}: invalid match regex ${JSON.stringify(source)}: ${error.message}`);
+    }
+    if (regex.test(text)) return source;
+  }
+  return null;
+}
+
+function printOpportunityTable(rows) {
+  const headers = ['OPPORTUNITY', 'TYPE', 'NAMED', 'EVIDENCE', 'MATCHED BY'];
+  const values = rows.map((row) => [
+    row.id,
+    row.type,
+    row.matched ? 'yes' : 'MISSED',
+    row.matched ? (row.found ? 'yes' : 'MISSING') : '-',
+    row.matchedBy ?? '-',
+  ]);
+  printRows(headers, values);
+}
+
 function printTable(rows) {
   const headers = ['DEFECT', 'LENS', 'SEVERITY', 'FOUND', 'MATCHED BY'];
   const values = rows.map((row) => [
@@ -588,6 +726,10 @@ function printTable(rows) {
     row.found ? 'yes' : 'MISSED',
     row.foundBy ?? '-',
   ]);
+  printRows(headers, values);
+}
+
+function printRows(headers, values) {
   const widths = headers.map((header, index) =>
     Math.max(header.length, ...values.map((value) => String(value[index]).length)),
   );

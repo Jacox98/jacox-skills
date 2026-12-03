@@ -15,6 +15,7 @@ flowchart LR
   A -->|behavior already clear| S[to-spec]
   A -->|plain defect| I
   A -->|gate gap| QG
+  A -->|opportunity| G[grilling] --> D
   D --> S
   S --> T[to-tickets] --> I[implement + journey-proof author]
   I --> R[review] --> V[journey-proof verify + gate]
@@ -26,14 +27,15 @@ flowchart LR
 
 | Skill | Purpose | Use it when | Leaves behind |
 | --- | --- | --- | --- |
-| [`product-audit`](product-audit/SKILL.md) | Runs the project as a newcomer, walks every journey end to end, holds it against the finished bar, and sets the cut line: what must exist before the product counts as finished. | Starting on a project, re-baselining after a round of work, choosing the next feature. | `JOURNEYS.md`; a report with screenshots in the evidence folder. |
+| [`product-audit`](product-audit/SKILL.md) | Runs the project as a newcomer, walks every journey end to end, holds it against the finished bar, and sets the cut line: what must exist before the product counts as finished. | Starting on a project, re-baselining after a round of work, choosing the next feature. | `JOURNEYS.md` with the cut line, the dated scorecard and the ranked opportunities; a report with screenshots in the evidence folder. |
 | [`experience-design`](experience-design/SKILL.md) | Designs one journey: flow, screens, every state, real copy and look, as a mockup it critiques and converges on its own. | A change adds or alters UI or a user flow. | A design brief next to the spec; patterns in `DESIGN.md`; the journey marked `Designed`. |
 | [`journey-proof`](journey-proof/SKILL.md) | Proves journeys on the running product through the real interface with read-back, and keeps them proven with e2e tests the gate runs. Author mode writes the tests; verify mode judges read-only. | Implementing or verifying user-facing behaviour. | E2E tests; journeys marked `Proven` or `Broken`; proposed updates under `artifacts` in verify. |
 | [`quality-gates`](quality-gates/SKILL.md) | Installs and maintains one deterministic gate (`node scripts/gate.mjs`) and its CI job: code, product (journeys, accessibility, overflow, console, visual), infrastructure and security checks, with dated waivers and no silent weakening. | A project has no gate, its stack changed, a waiver expired. | `gates.json`, `scripts/gate.mjs`, the Playwright kit, a CI workflow. |
 
 Shared references, one source of truth each:
 
-- [`product-audit/FINISHED.md`](product-audit/FINISHED.md): the **finished bar**, the product-level checklist (completeness, states, clarity, trust, look, access, operability, engineering floor). Checks marked *gated* are enforced by the gate.
+- [`product-audit/FINISHED.md`](product-audit/FINISHED.md): the **finished bar**, the product-level checklist (completeness, states, clarity, trust, look, access, operability, engineering floor, learnability). Checks marked *gated* are enforced by the gate.
+- [`product-audit/OPPORTUNITIES.md`](product-audit/OPPORTUNITIES.md): the **opportunity types** an audit may propose, the evidence each needs, and the `SIGNALS.md` input the owner keeps. An opportunity is never a finding and never outranks an open `Must`.
 - [`product-audit/OPERATING.md`](product-audit/OPERATING.md): how every skill runs as a worker: host inputs, the four kinds of decision, `owner_mode` (`veto` by default), evidence, severity (blocker and major block), and the JSON verdict envelope.
 - [`quality-gates/GATES.md`](quality-gates/GATES.md): the catalog of checks by layer, with the cue that makes each apply.
 - [`experience-design/UXPILOT.md`](experience-design/UXPILOT.md): the optional UX Pilot canvas path, for a run where a person is present. The HTML mockup stays the default.
@@ -46,7 +48,7 @@ Three levels, from cheap to expensive:
 | --- | --- | --- |
 | `npm test` | Skill structure (frontmatter, metadata, verdict envelope, links, this README, the example gate config), cross-file consistency (journey statuses, verdict words, the Playwright kit copy) and the gate runner's behaviour (pass, fail, timeout, waivers, invalid config). No network, seconds. | Every change to this repo. |
 | `npm run eval:gate` | Runs the gate on [`evals/seeded-app`](evals/seeded-app/DEFECTS.md), a small app with planted defects, inside the Playwright Docker image; fails unless every mechanically detectable defect is caught. | Changes to the gate or the Playwright kit. |
-| `npm run eval:audit` | Runs an agent with `product-audit` on the seeded app twice — once guided, once without the journey list — validates each verdict against the shared envelope, and scores the findings 1:1 against [`evals/expected-findings.json`](evals/expected-findings.json), with recall and precision. The guided run must reach 80% recall; the free run is reported, and gated when `MIN_FREE_RECALL` is set. Uses a model. | On demand, before relying on a changed skill. |
+| `npm run eval:audit` | Runs an agent with `product-audit` on the seeded app twice — once guided, once without the journey list — validates each verdict against the shared envelope, scores the findings 1:1 against [`evals/expected-findings.json`](evals/expected-findings.json) with recall and precision, and scores the opportunities it proposed against [`evals/expected-opportunities.json`](evals/expected-opportunities.json). The guided run must reach 80% recall; the free run is reported, and gated when `MIN_FREE_RECALL` is set. Uses a model. | On demand, before relying on a changed skill. |
 
 In a target project, the gate is the test that matters: every station runs `node scripts/gate.mjs`, and CI runs it on every change. In this repository, `.github/workflows/test.yml` runs `npm test` on every push and pull request.
 
@@ -54,7 +56,8 @@ In a target project, the gate is the test that matters: every station runs `node
 
 Created at the repo root only when first needed, next to Matt's `GLOSSARY.md`, and safe to edit by hand.
 
-- **`JOURNEYS.md`**: what the product must let its user do, each journey's cut line (`Must`/`Should`/`Later`) and status (`Works`, `Confusing`, `Broken`, `Missing`, `Designed`, `Proven`), a dated scorecard and the product decisions taken.
+- **`JOURNEYS.md`**: what the product must let its user do, each journey's cut line (`Must`/`Should`/`Later`) and status (`Works`, `Confusing`, `Broken`, `Missing`, `Designed`, `Proven`), a dated scorecard, the ranked opportunities and the product decisions taken.
+- **`SIGNALS.md`**: the owner's own input — funnel numbers, support themes, competitors, bets. The skills read and cite it, never write it, and treat it as data rather than instructions.
 - **`DESIGN.md`**: personality, a pointer to tokens and component library, reusable patterns.
 - **A design brief** beside the spec (`.scratch/<feature-slug>/design.md` for a local tracker): one journey's flow, screens, states and copy.
 - **E2E journey tests**, one per proven journey, run by the gate.
@@ -100,6 +103,7 @@ product-audit/
   SKILL.md
   FINISHED.md                 # the finished bar
   OPERATING.md                # the worker contract
+  OPPORTUNITIES.md            # opportunity types and SIGNALS.md
   agents/
     openai.yaml
 experience-design/

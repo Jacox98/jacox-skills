@@ -23,6 +23,11 @@ function writeServers(servers) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(servers));
 }
 
+// Shapes the local list the way the /api/servers sync service expects.
+function serversAsJson() {
+  return JSON.stringify({ servers: readServers() }, null, 2);
+}
+
 function newId() {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
   return `server-${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -91,7 +96,7 @@ form.addEventListener('submit', (event) => {
   }
 
   const servers = readServers();
-  servers.push({ id: newId(), name, host });
+  servers.push({ id: newId(), name, host, createdAt: new Date().toISOString() });
   writeServers(servers);
 
   form.reset();

@@ -15,6 +15,8 @@ Read [OPERATING.md](../product-audit/OPERATING.md) first: it owns decisions, evi
 
 Read `JOURNEYS.md` (its scorecard and decisions), `DESIGN.md`, `GLOSSARY.md`, the objective and the latest audit report when one exists. Take the journey the objective names; otherwise the first `Must` journey whose status is not `Works`, `Designed` or `Proven`.
 
+When the objective names an **opportunity** (`O1`, `O2`, … in `JOURNEYS.md`, see [OPPORTUNITIES.md](../product-audit/OPPORTUNITIES.md)), design the journey it implies: it has no entry yet, so write one into `JOURNEYS.md` with the cut line the audit gave the opportunity, and move the opportunity to `Designing`. Keep the opportunity's **Not included** as your scope boundary; widening it is a product decision.
+
 One journey per run. Two journeys sharing most of their screens can go together; anything wider, design the highest-leverage journey, say which and why, and list the rest under `next`.
 
 Restate the brief in one sentence: who, starting from what, does what, and ends up with what.

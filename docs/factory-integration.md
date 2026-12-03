@@ -4,7 +4,7 @@ How a factory that runs autonomous workers station by station (BB Factory or a s
 
 ## What the host provides
 
-Each station prompt carries the skill's `SKILL.md` (inlined, or as a path the worker reads) plus the inputs from [OPERATING.md](../product-audit/OPERATING.md#inputs-from-the-host): `objective`, `scope`, `owner_mode`, `evidence_dir`, `base`, `writes`. The skills' sibling files (`FINISHED.md`, `OPERATING.md`, `GATES.md`, `templates/`) must travel with them at the same relative paths: vendor the four folders whole.
+Each station prompt carries the skill's `SKILL.md` (inlined, or as a path the worker reads) plus the inputs from [OPERATING.md](../product-audit/OPERATING.md#inputs-from-the-host): `objective`, `scope`, `owner_mode`, `evidence_dir`, `base`, `writes`, `mode`, `signals`. The skills' sibling files (`FINISHED.md`, `OPERATING.md`, `GATES.md`, `templates/`) must travel with them at the same relative paths: vendor the four folders whole.
 
 The host adds a short "how this station differs from the skill" section only for what is truly station-specific (branch names, commit rights, the tracker). It never needs to strip interaction: the skills already end in a verdict instead of waiting for a person.
 
@@ -64,11 +64,14 @@ Owner-only points (money, authority, credentials, irreversible effects, spec or 
 
 In maintenance, the host asks `product-audit` for the next feature. The audit orders `next` by consequence for the user: `next[0]` is the single `Must` item to build, and its `why` carries the rationale and the evidence. The host announces it under `owner_mode` and starts a feature run with that objective. Maintenance runs never add features on their own; this hand-off is the only path from audit to new behavior.
 
+When no `Must` is open, `next[0]` may instead be an **opportunity** (`O1`, `O2`, … from [OPPORTUNITIES.md](../product-audit/OPPORTUNITIES.md)) routed to `grilling`. The host starts that run at the grill station, never at spec: an opportunity is new behaviour whose decisions belong to the owner. The owner's input to the audit is `SIGNALS.md`, which the host passes as `signals` and nobody but the owner writes.
+
 ## Blocking rules the host enforces
 
 - Verify cannot `pass` with an open `blocker` or `major` finding, or with the gate red.
 - A diff that weakens the gate needs an owner decision on record: removing a check, setting `blocking: false`, adding or extending a waiver, raising a threshold, adding an allow-list entry, or accepting a visual baseline outside the designed screens. Adding checks and tightening them is the gate's ratchet and needs none. The host's review should reject a weakening diff without the decision.
 - `minor` findings go into the PR body and the next audit's baseline; they never block.
+- Opportunities are not findings: they carry no severity, never block verify or delivery, and only enter a run through `grilling` after the owner picks one.
 
 ## Mapping onto BB Factory today
 

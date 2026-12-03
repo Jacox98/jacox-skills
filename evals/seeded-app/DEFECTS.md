@@ -4,6 +4,8 @@
 planted on purpose. The tests, the gate and the product-audit eval must find
 them. `evals/expected-findings.json` is the machine-readable copy of this table;
 its `match` regexes are what both evals use to attribute a report to a defect.
+`evals/expected-opportunities.json` does the same for the two planted
+opportunities at the end of this file.
 
 The happy path is real: you can add a server (name + host), see it in the list,
 reload, and still see it. Defects D5-D9 are product-level and only a human or
@@ -147,6 +149,21 @@ view.
 - Smallest fix: add an Edit action that opens the form prefilled with the
   server, plus a Save/Cancel pair.
 - Gate: product only.
+
+## Opportunities (not defects)
+
+Two things in this app are not broken: they are worth more than they give.
+`product-audit` step 5 should name them with evidence, rank them below every
+open `Must`, and route them to `grilling` — never report them as findings with a
+severity. `evals/expected-opportunities.json` scores them in `eval:audit`.
+
+| ID | Opportunity | Type | Evidence in the fixture |
+| --- | --- | --- | --- |
+| O1 | Every server records `createdAt`, no screen shows it, and the list cannot be ordered by it | `data-already-held` | `app.js` writes `createdAt` on submit; `renderServers()` builds only Name, Host and Actions |
+| O2 | The page can already serialise the list for the sync service, but no control exports, imports or syncs it | `capability-not-exposed` | `serversAsJson()` in `app.js` is never called; `/api/servers` exists in `server.mjs`; the list note says it lives in this browser only |
+
+Neither is gate-detectable: no check can tell a missing feature from a feature
+nobody wanted. They are the product-level half of what the audit must see.
 
 ## Running the fixture
 

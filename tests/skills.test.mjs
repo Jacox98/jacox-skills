@@ -226,3 +226,39 @@ test("the eval fixtures are shaped the way both evals read them", () => {
     assert.ok(expected.every((other) => other.id !== item.id || other === item));
   }
 });
+
+test("the opportunity fixtures use the types the catalog defines", () => {
+  const expected = JSON.parse(read("evals/expected-opportunities.json"));
+  const types = new Set(
+    [...read("product-audit/OPPORTUNITIES.md").matchAll(/^\| `([a-z-]+)` \|/gm)].map((match) => match[1]),
+  );
+  assert.ok(types.size >= 5, "OPPORTUNITIES.md lists its types in a table");
+  const ids = new Set();
+  for (const item of expected) {
+    assert.ok(!ids.has(item.id), `duplicate ${item.id}`);
+    ids.add(item.id);
+    assert.ok(types.has(item.type), `${item.id} type ${item.type} is in OPPORTUNITIES.md`);
+    assert.ok(Array.isArray(item.match) && item.match.length > 0, `${item.id} has match patterns`);
+    for (const source of [...item.match, ...(item.evidence ?? [])]) {
+      assert.doesNotThrow(() => new RegExp(source), `${item.id} regex ${source}`);
+    }
+    assert.ok(typeof item.title === "string" && item.title.length > 10, `${item.id} title`);
+  }
+});
+
+test("the lens list in OPERATING is the one the audit eval validates", () => {
+  const lenses = lastJsonBlock(read("product-audit/OPERATING.md")).findings[0].lens.split("|");
+  const declared = /const LENSES = new Set\(\[([\s\S]*?)\]\);/.exec(read("evals/audit-eval.mjs"));
+  assert.ok(declared, "audit-eval declares a LENSES set");
+  const fromEval = [...declared[1].matchAll(/'([a-z]+)'/g)].map((match) => match[1]);
+  assert.deepEqual(fromEval.sort(), [...lenses].sort());
+});
+
+test("every section of the finished bar is named in the README", () => {
+  const sections = [...read("product-audit/FINISHED.md").matchAll(/^## \d+\. ([A-Za-z ]+):/gm)].map((match) =>
+    match[1].toLowerCase(),
+  );
+  assert.ok(sections.length >= 9, "the bar has its numbered sections");
+  const readme = read("README.md").toLowerCase();
+  for (const section of sections) assert.ok(readme.includes(section), `README names ${section}`);
+});

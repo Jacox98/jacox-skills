@@ -83,3 +83,12 @@ For each screen or command, check every state that can occur in production:
 - **Infrastructure is valid**: Dockerfiles, Compose files, shell scripts, CI workflows and IaC lint clean and validate *(gated)*.
 - **No known high or critical vulnerability** in dependencies or container configuration *(gated)*.
 - **Waivers are rare and dated.** Every non-blocking check names its reason and an expiry date; none has expired *(gated)*.
+
+## 9. Learnability: can the next decision be made from evidence?
+
+- **Every `Must` journey leaves a trace.** Finishing it and failing it are both observable afterwards (an event, a log line, a counter), so nobody has to guess whether people get through.
+- **The trace has a home.** The README or `docs/` says where those signals are read. A signal nobody can find is not a signal.
+- **First use is measurable.** How many new users reach the first saved result is answerable without writing new code first.
+- **What users say is kept.** Requests and complaints land somewhere durable (`SIGNALS.md`, a tracker label), so the next audit can point at them instead of guessing.
+
+Findings from this section use the lens `learnability`. Nothing here is gated: a product can be finished and unmeasurable, which is exactly how it stops improving.
