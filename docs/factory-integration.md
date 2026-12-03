@@ -1,0 +1,80 @@
+# Wiring the skills into a software factory
+
+How a factory that runs autonomous workers station by station (BB Factory or a similar system) should use these skills. No factory wires them into its stations yet; this is the contract a host implements.
+
+## What the host provides
+
+Each station prompt carries the skill's `SKILL.md` (inlined, or as a path the worker reads) plus the inputs from [OPERATING.md](../product-audit/OPERATING.md#inputs-from-the-host): `objective`, `scope`, `owner_mode`, `evidence_dir`, `base`, `writes`. The skills' sibling files (`FINISHED.md`, `OPERATING.md`, `GATES.md`, `templates/`) must travel with them at the same relative paths: vendor the four folders whole.
+
+The host adds a short "how this station differs from the skill" section only for what is truly station-specific (branch names, commit rights, the tracker). It never needs to strip interaction: the skills already end in a verdict instead of waiting for a person.
+
+The host parses the last fenced `json` block of the reply. An unparseable reply counts as the most cautious verdict the station allows (`revise`, `fail`).
+
+## When the worker is already a magpie agent
+
+A factory whose workers run as agents magpie manages (omp, Claude Code, Codex) needs no vendoring: the skills are in the magpie library, symlinked at this repository, and every agent reaches them through its `magpie-skills` router skill, sibling files and `templates/` included. The station prompt then names the skill and supplies the inputs above, instead of carrying its text. Vendoring stays the route for a worker outside magpie, or for a factory that pins a skill version per run the way BB Factory pins Matt Pocock's.
+
+## Where each skill runs
+
+```mermaid
+flowchart LR
+  subgraph Onboarding
+    QG1[quality-gates: install] --> PA1[product-audit]
+  end
+  subgraph "Feature run"
+    G[grill] --> ED{UI or flow changes?}
+    ED -->|yes| X[experience-design] --> S[spec]
+    ED -->|no| S
+    S --> T[tickets] --> I[implement + journey-proof author]
+    I --> R[review] --> V[verify: gate + journey-proof verify]
+    V -->|fail| F[fix] --> R
+    V -->|pass| D[deliver]
+  end
+  subgraph Maintenance
+    PA2[product-audit: re-baseline] --> N[next feature, veto window]
+    QG2[quality-gates: maintain]
+  end
+  PA1 --> N
+  N --> G
+```
+
+| Station | Skill and mode | Host input | Verdict → transition |
+| --- | --- | --- | --- |
+| Onboarding a project | `quality-gates` (install), then `product-audit` | `writes` granted | `ok` → continue; `ask` → park for the owner |
+| Design (after grill, when the objective touches UI or a user flow) | `experience-design` | `writes` granted, `scope` = the journey | `ok` → spec; `ask` → park |
+| Spec | The host's spec skill, reading the design brief | | |
+| Implement, per ticket touching a journey | `journey-proof` (author) alongside the host's implement skill | `writes` granted | its findings feed the implementer's own loop |
+| Verify | `journey-proof` (verify): runs the gate, drives uncovered cases | read-only | `pass` → deliver; `fail` → fix round with `findings`; `ask` → park |
+| Fix | The host's fix skill, given the verify `findings` | `writes` granted | |
+| CI on the delivery PR | `node scripts/gate.mjs` | | red → fix round |
+| Maintenance, weekly | `product-audit` (re-baseline), then `quality-gates` (maintain) | `writes` granted | `next` → candidate runs |
+
+The gate command is the run's verify command. A host that derives CI from project scripts should run `node scripts/gate.mjs` when `gates.json` exists, instead of deriving its own list.
+
+## Owner involvement
+
+`owner_mode` is a project setting the host passes to every station:
+
+- `veto` (default): workers decide product questions and record them with `owner_review: "veto"`. The host shows those decisions to the owner (notification, PR body, run page) and lets them overturn one within a window (for example 24 hours) before the dependent work merges or deploys. An overturned decision becomes the objective of a follow-up run.
+- `autonomous`: decisions are recorded; nothing waits.
+- `approve`: product decisions park the run as an `ask`.
+
+Owner-only points (money, authority, credentials, irreversible effects, spec or ADR contradictions, weakening a gate) always park the run, whatever the mode.
+
+## Choosing the next feature
+
+In maintenance, the host asks `product-audit` for the next feature. The audit's `next` and its summary name the single `Must` item with the most user consequence, with rationale and evidence. The host announces it under `owner_mode` and starts a feature run with that objective. Maintenance runs never add features on their own; this hand-off is the only path from audit to new behavior.
+
+## Blocking rules the host enforces
+
+- Verify cannot `pass` with an open `blocker` or `major` finding, or with the gate red.
+- A diff that touches `gates.json`, a tool allow-list (`.gitleaksignore`, `osv-scanner.toml`, `.trivyignore`) or visual baselines outside the designed screens needs an owner decision on record; the host's review should reject it otherwise.
+- `minor` findings go into the PR body and the next audit's baseline; they never block.
+
+## Mapping onto BB Factory today
+
+For reference when the integration is built (`~/Projects/bb-factory`, December 2026):
+
+- Vendor the four folders the way `scripts/vendor-matt-skills.mjs` vendors Matt Pocock's skills, and inline them with `skillSection`.
+- Verdicts map directly: `journey-proof` verify returns `pass|fail|ask` like the verify station; `quality-gates`, `product-audit` and `experience-design` return `ok|ask|fail` like the spec and setup stations.
+- New pieces: a `design` station in the feature Procedure between grill and spec, `owner_mode` in the project's Autonomy policy, `node scripts/gate.mjs` as the default `verifyCommand` and as the CI command when `gates.json` exists, and `product-audit` as the evidence behind `pilot announce`.

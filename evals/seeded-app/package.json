@@ -1,0 +1,16 @@
+{
+  "name": "seeded-server-inventory",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tiny server inventory with deliberate product defects, used to evaluate the skills.",
+  "scripts": {
+    "start": "node server.mjs",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2",
+    "@types/node": "26.6.11"
+  }
+}

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Quality Gates"
+  short_description: "One deterministic gate for every change"
+policy:
+  allow_implicit_invocation: true

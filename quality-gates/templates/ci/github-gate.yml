@@ -1,0 +1,63 @@
+name: Quality gates
+
+'on':
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Use the project's pinned Node when it has one, otherwise Node 22.
+      - name: Set up Node.js from .nvmrc
+        if: hashFiles('.nvmrc') != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Set up Node.js 22
+        if: hashFiles('.nvmrc') == ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Install with whichever package manager the committed lockfile proves.
+      - name: Install dependencies (npm)
+        if: hashFiles('package-lock.json') != ''
+        run: npm ci
+      - name: Install dependencies (pnpm)
+        if: hashFiles('pnpm-lock.yaml') != ''
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+      - name: Set up Bun
+        if: hashFiles('bun.lockb') != '' || hashFiles('bun.lock') != ''
+        uses: oven-sh/setup-bun@v2
+      - name: Install dependencies (bun)
+        if: hashFiles('bun.lockb') != '' || hashFiles('bun.lock') != ''
+        run: bun install --frozen-lockfile
+
+      # Browsers are only needed when the project actually depends on Playwright.
+      - name: Install Playwright browsers
+        if: hashFiles('package.json') != ''
+        run: |
+          if node -e "const p = require('./package.json'); process.exit(p.devDependencies?.['@playwright/test'] || p.dependencies?.['@playwright/test'] ? 0 : 1)"; then
+            npx playwright install --with-deps chromium
+          fi
+
+      - name: Run quality gates
+        run: node scripts/gate.mjs
+
+      # Keep the logs and report even when the gate fails.
+      - name: Upload gate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-gates
+          path: .gate/
+          if-no-files-found: warn
+          retention-days: 7

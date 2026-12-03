@@ -1,0 +1,130 @@
+[
+  {
+    "id": "D1",
+    "lens": "access",
+    "severity": "major",
+    "title": "The server name input has no label",
+    "match": [
+      "form elements must have labels",
+      "\\bno (visible )?label\\b",
+      "\\bmissing label\\b",
+      "not label(l)?ed",
+      "unlabel(l)?ed",
+      "accessible name.{0,40}(name|field|input)",
+      "screen reader.{0,60}(name|field)"
+    ],
+    "gate": "a11y"
+  },
+  {
+    "id": "D2",
+    "lens": "access",
+    "severity": "major",
+    "title": "Helper text fails WCAG AA contrast",
+    "match": [
+      "\\bcontrast\\b",
+      "color-contrast",
+      "wcag.{0,20}aa",
+      "readab(le|ility)"
+    ],
+    "gate": "a11y"
+  },
+  {
+    "id": "D3",
+    "lens": "trust",
+    "severity": "major",
+    "title": "The app logs a console error on load and shows a sync failure with no recovery",
+    "match": [
+      "console",
+      "\\b503\\b",
+      "/api/servers",
+      "\\bsync\\b",
+      "sync (offline|fail|error|unavailable)",
+      "could not reach"
+    ],
+    "gate": "console"
+  },
+  {
+    "id": "D4",
+    "lens": "look",
+    "severity": "major",
+    "title": "The server table overflows horizontally at phone width",
+    "match": [
+      "horizontal",
+      "\\boverflow(s|ing)?\\b",
+      "scrollWidth",
+      "\\b375\\s*px",
+      "phone (width|viewport)",
+      "mobile (width|viewport)"
+    ],
+    "gate": "overflow"
+  },
+  {
+    "id": "D5",
+    "lens": "states",
+    "severity": "major",
+    "title": "First use shows a blank Servers panel with no empty state",
+    "match": [
+      "empty state",
+      "first.use",
+      "blank (state|area|panel|page|list|servers?)",
+      "no servers",
+      "nothing (explains|tells|shows|prompts)"
+    ],
+    "gate": null
+  },
+  {
+    "id": "D6",
+    "lens": "completeness",
+    "severity": "major",
+    "title": "Delete removes a server immediately with no confirmation or undo",
+    "match": [
+      "\\bconfirm",
+      "\\bundo\\b",
+      "delete.{0,60}(without|immediate|no confirmation|irreversible)",
+      "irreversible",
+      "recover.{0,30}delete"
+    ],
+    "gate": null
+  },
+  {
+    "id": "D7",
+    "lens": "clarity",
+    "severity": "major",
+    "title": "The form error is a dead end: 'Error: invalid input.' with no next action",
+    "match": [
+      "invalid input",
+      "dead.end",
+      "no (next action|guidance|way to fix)",
+      "error.{0,40}(next step|what to do)",
+      "validation.{0,30}(message|copy|error)"
+    ],
+    "gate": null
+  },
+  {
+    "id": "D8",
+    "lens": "clarity",
+    "severity": "minor",
+    "title": "The primary button says Submit instead of naming the result",
+    "match": [
+      "button[^.]{0,80}\\bsubmit\\b",
+      "\\bsubmit\\b[^.]{0,80}button",
+      "primary (button|action).{0,60}(label|name|verb|submit)",
+      "name the result"
+    ],
+    "gate": null
+  },
+  {
+    "id": "D9",
+    "lens": "completeness",
+    "severity": "major",
+    "title": "A server cannot be edited after it is added",
+    "match": [
+      "cannot (be )?edit",
+      "no (way|ability) to (edit|change|update)",
+      "missing (edit|update)",
+      "edit (a |the )?server",
+      "update (a |the )?server"
+    ],
+    "gate": null
+  }
+]

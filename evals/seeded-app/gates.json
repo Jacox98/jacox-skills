@@ -1,0 +1,17 @@
+{
+  "evidence": ".gate",
+  "checks": [
+    {
+      "id": "syntax",
+      "layer": "code",
+      "run": "node --check server.mjs && node --check app.js",
+      "timeout": 60
+    },
+    {
+      "id": "e2e",
+      "layer": "product",
+      "run": "npx playwright test",
+      "timeout": 600
+    }
+  ]
+}

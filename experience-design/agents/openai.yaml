@@ -1,0 +1,5 @@
+interface:
+  display_name: "Experience Design"
+  short_description: "Design a journey before it is specified"
+policy:
+  allow_implicit_invocation: true

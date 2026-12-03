@@ -1,0 +1,13 @@
+{
+  "name": "jacox-skills",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test tests/",
+    "eval:gate": "node evals/gate-eval.mjs",
+    "eval:audit": "node evals/audit-eval.mjs"
+  }
+}

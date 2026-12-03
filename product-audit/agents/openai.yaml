@@ -1,0 +1,5 @@
+interface:
+  display_name: "Product Audit"
+  short_description: "Judge a project as a finished product"
+policy:
+  allow_implicit_invocation: true

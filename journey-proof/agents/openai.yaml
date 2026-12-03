@@ -1,0 +1,5 @@
+interface:
+  display_name: "Journey Proof"
+  short_description: "Prove journeys on the running product"
+policy:
+  allow_implicit_invocation: true

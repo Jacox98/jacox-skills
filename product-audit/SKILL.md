@@ -1,0 +1,101 @@
+---
+name: product-audit
+description: Audit a project as a finished product by walking its user journeys on the running app, judging them against the finished bar, and setting the cut line in JOURNEYS.md. Use when starting on a project, re-baselining after a round of work, or choosing the next feature to build.
+---
+
+# Product Audit
+
+Run the project the way a **newcomer** would, walk its **journeys** end to end, hold every screen and output against the **finished bar**, and leave a `JOURNEYS.md` that says what the product must let its user do and how each journey stands today.
+
+Read [OPERATING.md](OPERATING.md) first: it owns decisions, evidence, durable files, severity and the verdict. The audit is read-only on product code; the only file it writes is `JOURNEYS.md`.
+
+A **journey** is one thing the product's user comes to do, from a concrete starting state, through ordinary actions, to a visible saved result they can come back to. "Add a server and see it monitored" is a journey; "the settings page" is a surface.
+
+## Process
+
+### 1. Ground
+
+Read what the project says about itself: `README`, `GLOSSARY.md`, ADRs in `docs/adr/`, `docs/agents/issue-tracker.md`, `DESIGN.md`, `gates.json` and its latest `.gate/report.json`, and `JOURNEYS.md` from a previous audit. Walk back `git log --oneline` for what was built recently.
+
+When `JOURNEYS.md` exists it is the **baseline**: re-walk its journeys first and report what changed since, then look for new ones.
+
+Write one sentence each on who the product is for, the job it does for them, and the result they keep. Label them inferences unless a document states them.
+
+Done when you have that statement and a list of candidate journeys, the core journey first.
+
+### 2. Walk it as a newcomer
+
+Install and launch using only the instructions the project gives. A launch that needs knowledge the docs don't hold is the first finding (lens `operability`).
+
+Drive every candidate journey through the real interface: browser automation for web UIs (Playwright, or the browser tool the host provides), the real process for CLIs and services, the real window for desktop apps. Start from first use (empty data, no configuration), then repeat with realistic data. Come back after a reload or restart to check the result stayed.
+
+At every step save evidence in `evidence_dir`: screenshots at both widths, or the exact command and output. Note what a newcomer would expect to do next and whether the interface tells them how. Before calling a capability missing, search the code for it.
+
+Done when every candidate journey has been attempted with an observed outcome and evidence per step, and every journey you could not run is listed with its exact blocker.
+
+### 3. Hold it against the finished bar
+
+Read [FINISHED.md](FINISHED.md) and apply every lens to every walked journey. Give each finding a severity, a status and evidence as OPERATING.md defines them.
+
+Done when every lens has been applied to every walked journey.
+
+### 4. Set the cut line
+
+Sort every finding and every missing journey into:
+
+- `Must`: needed before the product counts as finished. Every `blocker`, every `major` on the core journey, and every gap in the core loop from the bar's Completeness section.
+- `Should`: other `major` findings, and journeys that extend the core job.
+- `Later`: `minor` findings and nice-to-have journeys.
+- `Drop`: journeys the code supports that serve none of the users from step 1. Removing a capability is owner-only; dropping it from the cut line is a product decision.
+
+The cut line is a product decision: handle it by `owner_mode`. Record one entry in `decisions` per journey whose cut line you set or changed, with the evidence that drove it.
+
+Done when every finding and journey has a cut line and a one-line reason.
+
+### 5. Write JOURNEYS.md and the report
+
+Create or update `JOURNEYS.md` at the repo root:
+
+```markdown
+# Journeys
+
+<who the product is for, the job, the result they keep: one paragraph>
+
+## <Journey name>
+
+**Start:** <concrete starting state>
+**Result:** <what the user sees and keeps at the end>
+**Cut line:** Must | Should | Later
+**Status:** Works | Confusing | Broken | Missing | Designed | Proven (<date>, <test path>)
+
+1. <step: user action → what the product shows>
+2. ...
+
+**Open gaps:** <finding titles still to fix, one line each, or "None">
+```
+
+Statuses come from what you observed. Keep `Designed` and `Proven` set by other skills unless your walk contradicts them; then downgrade the status and say why in the finding. Remove `Drop` journeys.
+
+Write `report.md` in `evidence_dir`, linking its screenshots: the product in one paragraph, the product decisions taken (first, when `owner_mode` is `veto`), a journey scorecard (journey, status, change since baseline, worst finding), the findings grouped by journey, and the cut line. Write for someone strong on infrastructure who is not a designer: say what the user sees and feels, then why it matters.
+
+### 6. Hand off
+
+Fill `next` for every `Must` item:
+
+- A new or changed flow, screen or look → `experience-design`
+- Behavior clear enough to specify → `to-spec`
+- A plain defect in a working journey → `implement`, the finding as its ticket
+- A gate check missing or failing, or no gate at all → `quality-gates`
+- Friction from the code's structure, not the product → `improve-codebase-architecture`
+
+When the host asks for the next feature to build, name the single `Must` item with the most user consequence, with its rationale and evidence.
+
+## Verdict
+
+- `ok`: the audit ran and `JOURNEYS.md` is written or proposed. Findings do not change this verdict; the cut line carries them.
+- `ask`: an owner-only point blocks writing `JOURNEYS.md`, or `owner_mode` is `approve` and the cut line needs approval.
+- `fail`: the product could not be launched or walked at all; findings say why.
+
+```json
+{"verdict":"ok|ask|fail","summary":"","findings":[],"decisions":[],"questions":[],"artifacts":["JOURNEYS.md","<evidence_dir>/report.md"],"next":[]}
+```

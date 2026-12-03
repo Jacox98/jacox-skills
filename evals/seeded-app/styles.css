@@ -1,0 +1,194 @@
+:root {
+  --ink: #1f2933;
+  --muted: #9aa3af;
+  --line: #d7dce3;
+  --surface: #ffffff;
+  --page: #f3f5f8;
+  --accent: #1d4ed8;
+  --accent-strong: #1e40af;
+  --danger: #b42318;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+.topbar {
+  background: #111827;
+  color: #ffffff;
+  padding: 14px 20px;
+}
+
+.brand {
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.page {
+  margin: 0 auto;
+  max-width: 960px;
+  padding: 32px 20px 56px;
+}
+
+h1 {
+  font-size: 1.75rem;
+  margin: 0 0 8px;
+}
+
+.lede {
+  color: #3f4a59;
+  margin: 0 0 24px;
+}
+
+.banner {
+  background: #fff4e5;
+  border: 1px solid #f0b429;
+  border-radius: 6px;
+  color: #6b4e00;
+  font-size: 0.95rem;
+  margin-bottom: 20px;
+  padding: 10px 12px;
+}
+
+.banner code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-bottom: 20px;
+  padding: 20px;
+}
+
+h2 {
+  font-size: 1.1rem;
+  margin: 0 0 16px;
+}
+
+form {
+  display: grid;
+  gap: 12px;
+  max-width: 420px;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+}
+
+label,
+.field-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+input {
+  background: #ffffff;
+  border: 1px solid #8b95a3;
+  border-radius: 6px;
+  color: var(--ink);
+  font: inherit;
+  padding: 8px 10px;
+}
+
+input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+input::placeholder {
+  color: #5f6b7a;
+  opacity: 1;
+}
+
+button {
+  font: inherit;
+}
+
+.button-primary {
+  background: var(--accent);
+  border: 0;
+  border-radius: 6px;
+  color: #ffffff;
+  cursor: pointer;
+  font-weight: 600;
+  justify-self: start;
+  padding: 9px 16px;
+}
+
+.button-primary:hover {
+  background: var(--accent-strong);
+}
+
+.form-error {
+  color: var(--danger);
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  margin: 12px 0 0;
+}
+
+#server-list {
+  min-height: 112px;
+}
+
+table {
+  border-collapse: collapse;
+  min-width: 640px;
+  width: 100%;
+}
+
+th,
+td {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 12px;
+  text-align: left;
+}
+
+th {
+  color: #374151;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+td {
+  vertical-align: middle;
+}
+
+.host {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9rem;
+}
+
+.delete {
+  background: none;
+  border: 1px solid #f1b5b0;
+  border-radius: 6px;
+  color: var(--danger);
+  cursor: pointer;
+  padding: 4px 10px;
+}
+
+.delete:hover {
+  background: #fef3f2;
+}

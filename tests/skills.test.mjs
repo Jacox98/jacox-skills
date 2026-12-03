@@ -1,0 +1,164 @@
+// Structural checks for every skill in this repository: frontmatter, agent
+// metadata, the shared verdict envelope, relative links and the README.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const SKIP_DIRS = new Set(["node_modules", ".git", ".gate", ".evidence", "test-results", "playwright-report"]);
+
+const skills = readdirSync(ROOT)
+  .filter((name) => existsSync(join(ROOT, name, "SKILL.md")))
+  .sort();
+
+function read(path) {
+  return readFileSync(join(ROOT, path), "utf8");
+}
+
+function markdownFiles(dir = ROOT) {
+  const out = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (SKIP_DIRS.has(entry.name)) continue;
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...markdownFiles(path));
+    else if (entry.name.endsWith(".md")) out.push(relative(ROOT, path));
+  }
+  return out;
+}
+
+/** Text with fenced code blocks blanked out, so links inside examples are ignored. */
+function withoutFences(text) {
+  return text.replace(/^```[\s\S]*?^```/gm, "");
+}
+
+function frontmatter(text) {
+  const match = /^---\n([\s\S]*?)\n---\n/.exec(text);
+  if (!match) return null;
+  const fields = {};
+  for (const line of match[1].split("\n")) {
+    const kv = /^([a-z-]+):\s*(.*)$/.exec(line);
+    if (!kv) throw new Error(`unparseable frontmatter line: ${line}`);
+    fields[kv[1]] = kv[2].replace(/^"(.*)"$/, "$1");
+  }
+  return fields;
+}
+
+function lastJsonBlock(text) {
+  const blocks = [...text.matchAll(/^```json\n([\s\S]*?)^```/gm)];
+  if (blocks.length === 0) return null;
+  return JSON.parse(blocks.at(-1)[1]);
+}
+
+function slug(heading) {
+  return heading
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9 _-]/g, "")
+    .replace(/ /g, "-");
+}
+
+const ENVELOPE = ["verdict", "summary", "findings", "decisions", "questions", "artifacts", "next"];
+
+test("the repository holds the four skills", () => {
+  assert.deepEqual(skills, ["experience-design", "journey-proof", "product-audit", "quality-gates"]);
+});
+
+for (const skill of skills) {
+  test(`${skill}: frontmatter is valid and model-invocable`, () => {
+    const fm = frontmatter(read(`${skill}/SKILL.md`));
+    assert.ok(fm, "SKILL.md starts with a --- frontmatter block");
+    assert.deepEqual(Object.keys(fm).sort(), ["description", "name"]);
+    assert.equal(fm.name, skill);
+    assert.ok(fm.description.length >= 40 && fm.description.length <= 1024, "description length");
+    assert.match(fm.description, /\bUse when\b/, "description carries its triggers");
+  });
+
+  test(`${skill}: agents/openai.yaml allows implicit invocation`, () => {
+    const yaml = read(`${skill}/agents/openai.yaml`);
+    assert.match(yaml, /display_name: "[^"]+"/);
+    assert.match(yaml, /short_description: "[^"]+"/);
+    assert.match(yaml, /allow_implicit_invocation: true/);
+  });
+
+  test(`${skill}: reads OPERATING.md and ends with the shared verdict envelope`, () => {
+    const text = read(`${skill}/SKILL.md`);
+    assert.match(text, /\]\((\.\.\/product-audit\/)?OPERATING\.md\)/, "links OPERATING.md");
+    const verdict = text.slice(text.indexOf("## Verdict"));
+    assert.ok(text.includes("## Verdict"), "has a Verdict section");
+    const block = lastJsonBlock(verdict);
+    assert.ok(block, "Verdict section has a json block");
+    assert.deepEqual(Object.keys(block), ENVELOPE);
+    for (const value of block.verdict.split("|")) {
+      assert.match(verdict, new RegExp(`- \`${value}\``), `verdict value ${value} is defined`);
+    }
+  });
+}
+
+test("OPERATING.md defines the same envelope the skills use", () => {
+  const block = lastJsonBlock(read("product-audit/OPERATING.md"));
+  assert.deepEqual(Object.keys(block), ENVELOPE);
+  assert.deepEqual(Object.keys(block.findings[0]), ["id", "severity", "status", "journey", "lens", "title", "evidence", "fix"]);
+});
+
+test("every relative link and anchor resolves", () => {
+  const broken = [];
+  for (const file of markdownFiles()) {
+    const text = withoutFences(read(file));
+    for (const [, target] of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+      if (/^[a-z]+:/.test(target)) continue;
+      const [path, anchor] = target.split("#");
+      const resolved = path ? join(ROOT, dirname(file), path) : join(ROOT, file);
+      if (!existsSync(resolved)) {
+        broken.push(`${file}: ${target} (missing file)`);
+        continue;
+      }
+      if (anchor && statSync(resolved).isFile()) {
+        const headings = [...readFileSync(resolved, "utf8").matchAll(/^#+ (.*)$/gm)].map((m) => slug(m[1]));
+        if (!headings.includes(anchor)) broken.push(`${file}: ${target} (missing anchor)`);
+      }
+    }
+  }
+  assert.deepEqual(broken, []);
+});
+
+test("README lists exactly the skills present", () => {
+  const readme = read("README.md");
+  const table = [...readme.matchAll(/\[`([a-z-]+)`\]\(\1\/SKILL\.md\)/g)].map((m) => m[1]).sort();
+  assert.deepEqual(table, skills);
+});
+
+test("README's install command adopts every skill", () => {
+  const install = /## Install\n([\s\S]*?)\n## /.exec(read("README.md"));
+  assert.ok(install, "README has an Install section");
+  const takeover = /magpie library skill take-over ([a-z0-9- ]+)/.exec(install[1]);
+  assert.ok(takeover, "the Install section carries the take-over command");
+  assert.deepEqual(takeover[1].trim().split(/\s+/).sort(), skills);
+});
+
+test("README layout tree matches the files on disk", () => {
+  const readme = read("README.md");
+  const tree = /## Layout\n\n```text\n([\s\S]*?)```/.exec(readme);
+  assert.ok(tree, "README has a Layout tree");
+  const stack = [];
+  const listed = [];
+  for (const raw of tree[1].split("\n")) {
+    if (raw.trim() === "") continue;
+    const depth = raw.search(/\S/) / 2;
+    const name = raw.trim().split(/\s+#/)[0].trim();
+    stack.length = depth;
+    stack.push(name.replace(/\/$/, ""));
+    listed.push({ path: stack.join("/"), dir: name.endsWith("/") });
+  }
+  for (const { path, dir } of listed) {
+    assert.ok(existsSync(join(ROOT, path)), `${path} exists`);
+    assert.equal(statSync(join(ROOT, path)).isDirectory(), dir, `${path} kind`);
+  }
+  for (const skill of skills) {
+    for (const file of readdirSync(join(ROOT, skill), { recursive: true })) {
+      if (statSync(join(ROOT, skill, file)).isDirectory()) continue;
+      assert.ok(listed.some((entry) => entry.path === `${skill}/${file}`), `${skill}/${file} appears in the Layout tree`);
+    }
+  }
+});

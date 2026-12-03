@@ -1,0 +1,21 @@
+{
+  "evidence": ".gate",
+  "checks": [
+    { "id": "typecheck", "layer": "code", "run": "npm run typecheck", "timeout": 600 },
+    { "id": "lint", "layer": "code", "run": "npm run lint", "timeout": 300 },
+    { "id": "unit", "layer": "code", "run": "npm test", "timeout": 900 },
+    { "id": "e2e", "layer": "product", "run": "npx playwright test", "timeout": 1800 },
+    { "id": "compose-config", "layer": "infra", "run": "docker compose config --quiet", "timeout": 120 },
+    {
+      "id": "hadolint",
+      "layer": "infra",
+      "run": "docker run --rm -i hadolint/hadolint:v2.12.0 < Dockerfile",
+      "blocking": false,
+      "waiver": {
+        "reason": "12 legacy findings, ticket #40",
+        "until": "2027-01-31"
+      }
+    },
+    { "id": "audit", "layer": "security", "run": "npm audit --audit-level=high", "timeout": 300 }
+  ]
+}

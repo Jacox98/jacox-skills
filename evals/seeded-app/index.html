@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Server inventory</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">Server inventory</div>
+    </header>
+
+    <main class="page">
+      <h1>Server inventory</h1>
+      <p class="lede">Keep the machines you manage and where to reach them in one place.</p>
+
+      <div class="banner" role="status">
+        <strong>Sync offline.</strong> Could not reach <code>/api/servers</code> (503). Showing the
+        copy saved in this browser.
+      </div>
+
+      <section class="panel" aria-labelledby="add-title">
+        <h2 id="add-title">Add a server</h2>
+        <form id="add-form" novalidate>
+          <div class="field">
+            <span class="field-label">Server name</span>
+            <input id="name" name="name" type="text" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="host">Host</label>
+            <input
+              id="host"
+              name="host"
+              type="text"
+              placeholder="db-01.example.com"
+              autocomplete="off"
+            />
+          </div>
+          <p id="form-error" class="form-error" role="alert" hidden></p>
+          <button type="submit" class="button-primary">Submit</button>
+        </form>
+      </section>
+
+      <section class="panel" aria-labelledby="list-title">
+        <h2 id="list-title">Servers</h2>
+        <div id="server-list"></div>
+        <p class="muted">This list is stored in this browser only.</p>
+      </section>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
