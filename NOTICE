@@ -1,0 +1,10 @@
+jacox-skills
+Copyright 2026 Jacopo Macri
+
+This repository includes experience-design/UXPILOT.md, a summary adaption of
+the "ui-design" skill from uxpilot-ai/frontend-design-skill
+(https://github.com/uxpilot-ai/frontend-design-skill), licensed under the
+Apache License 2.0 and Copyright 2026 UX Pilot (https://uxpilot.ai).
+
+The adaptation is a short integration document, not a copy of the upstream
+skill; the upstream skill remains under its own license and NOTICE.

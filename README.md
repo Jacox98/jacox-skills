@@ -48,7 +48,7 @@ Three levels, from cheap to expensive:
 | `npm run eval:gate` | Runs the gate on [`evals/seeded-app`](evals/seeded-app/DEFECTS.md), a small app with planted defects, inside the Playwright Docker image; fails unless every mechanically detectable defect is caught. | Changes to the gate or the Playwright kit. |
 | `npm run eval:audit` | Runs an agent with `product-audit` on the seeded app twice — once guided, once without the journey list — validates each verdict against the shared envelope, and scores the findings 1:1 against [`evals/expected-findings.json`](evals/expected-findings.json), with recall and precision. The guided run must reach 80% recall; the free run is reported, and gated when `MIN_FREE_RECALL` is set. Uses a model. | On demand, before relying on a changed skill. |
 
-In a target project, the gate is the test that matters: every station runs `node scripts/gate.mjs`, and CI runs it on every change.
+In a target project, the gate is the test that matters: every station runs `node scripts/gate.mjs`, and CI runs it on every change. In this repository, `.github/workflows/test.yml` runs `npm test` on every push and pull request.
 
 ## Files they keep in a project
 
@@ -72,10 +72,14 @@ Created at the repo root only when first needed, next to Matt's `GLOSSARY.md`, a
 
 ## Install
 
+```bash
+git clone https://github.com/Jacox98/jacox-skills.git
+cd jacox-skills
+```
+
 The skills live in the magpie library, which hands them to every agent magpie manages (omp, Claude Code, Codex and the rest). The library keeps a link to this repository, so an edit here is live in every agent at once, with no copy to refresh:
 
 ```bash
-cd ~/Projects/jacox-skills
 magpie library skill take-over product-audit experience-design journey-proof quality-gates
 magpie library skill agents product-audit claude,omp   # narrow the agents, when not every one should have it
 magpie library                                          # check: each skill with the agents that got it
@@ -126,6 +130,10 @@ evals/
 tests/
   skills.test.mjs
   gate.test.mjs
+.github/
+  workflows/
+    test.yml
+.nvmrc
 package.json
 ```
 
@@ -133,3 +141,7 @@ package.json
 
 - [marcocello/dot-codex](https://github.com/marcocello/dot-codex): the product-partner stance, proof as a realistic check through the real interface with read-back and the false-green question, and the Confirmed / Suspected / Rejected discipline for findings.
 - Matt Pocock's skills: frontmatter and `agents/openai.yaml` conventions, sibling reference files, lazy root files like `GLOSSARY.md`, and BB Factory's way of inlining skills into stations with a JSON verdict.
+
+## License
+
+MIT, see [LICENSE](LICENSE). `experience-design/UXPILOT.md` summarises UX Pilot's `ui-design` skill (Apache-2.0); the attribution is in [NOTICE](NOTICE).

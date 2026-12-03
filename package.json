@@ -1,7 +1,26 @@
 {
   "name": "jacox-skills",
+  "version": "0.1.0",
+  "description": "Agent skills that turn projects into finished products: product audit, experience design, journey proof and one deterministic quality gate.",
   "private": true,
   "type": "module",
+  "license": "MIT",
+  "author": "Jacopo Macri",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jacox98/jacox-skills.git"
+  },
+  "homepage": "https://github.com/Jacox98/jacox-skills#readme",
+  "keywords": [
+    "agent-skills",
+    "claude-code",
+    "codex",
+    "product-audit",
+    "experience-design",
+    "journey-proof",
+    "quality-gates",
+    "playwright"
+  ],
   "engines": {
     "node": ">=20"
   },
