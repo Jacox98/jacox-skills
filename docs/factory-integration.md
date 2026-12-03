@@ -8,7 +8,7 @@ Each station prompt carries the skill's `SKILL.md` (inlined, or as a path the wo
 
 The host adds a short "how this station differs from the skill" section only for what is truly station-specific (branch names, commit rights, the tracker). It never needs to strip interaction: the skills already end in a verdict instead of waiting for a person.
 
-The host parses the last fenced `json` block of the reply. An unparseable reply counts as the most cautious verdict the station allows (`revise`, `fail`).
+The host parses the last fenced `json` block of the reply. An unparseable reply counts as `fail`.
 
 ## When the worker is already a magpie agent
 
@@ -31,8 +31,7 @@ flowchart LR
     V -->|pass| D[deliver]
   end
   subgraph Maintenance
-    PA2[product-audit: re-baseline] --> N[next feature, veto window]
-    QG2[quality-gates: maintain]
+    QG2[quality-gates: maintain] --> PA2[product-audit: re-baseline] --> N[next feature, veto window]
   end
   PA1 --> N
   N --> G
@@ -40,14 +39,14 @@ flowchart LR
 
 | Station | Skill and mode | Host input | Verdict → transition |
 | --- | --- | --- | --- |
-| Onboarding a project | `quality-gates` (install), then `product-audit` | `writes` granted | `ok` → continue; `ask` → park for the owner |
-| Design (after grill, when the objective touches UI or a user flow) | `experience-design` | `writes` granted, `scope` = the journey | `ok` → spec; `ask` → park |
+| Onboarding a project | `quality-gates` (install), then `product-audit` | `writes` granted | `ok` → continue; `ask`/`fail` → park for the owner |
+| Design (after grill, when the objective touches UI or a user flow) | `experience-design` (HTML mockup; the UX Pilot canvas only when a person is present, see [UXPILOT.md](../experience-design/UXPILOT.md)) | `writes` granted, `scope` = the journey | `ok` → spec; `ask`/`fail` → park |
 | Spec | The host's spec skill, reading the design brief | | |
-| Implement, per ticket touching a journey | `journey-proof` (author) alongside the host's implement skill | `writes` granted | its findings feed the implementer's own loop |
+| Implement, per ticket touching a journey | `journey-proof` (author) alongside the host's implement skill | `writes` granted | `fail` → its findings feed the implementer's own loop; no separate transition |
 | Verify | `journey-proof` (verify): runs the gate, drives uncovered cases | read-only | `pass` → deliver; `fail` → fix round with `findings`; `ask` → park |
 | Fix | The host's fix skill, given the verify `findings` | `writes` granted | |
 | CI on the delivery PR | `node scripts/gate.mjs` | | red → fix round |
-| Maintenance, weekly | `product-audit` (re-baseline), then `quality-gates` (maintain) | `writes` granted | `next` → candidate runs |
+| Maintenance, weekly | `quality-gates` (maintain), then `product-audit` (re-baseline) | `writes` granted | `next[0]` → candidate runs |
 
 The gate command is the run's verify command. A host that derives CI from project scripts should run `node scripts/gate.mjs` when `gates.json` exists, instead of deriving its own list.
 
@@ -59,16 +58,16 @@ The gate command is the run's verify command. A host that derives CI from projec
 - `autonomous`: decisions are recorded; nothing waits.
 - `approve`: product decisions park the run as an `ask`.
 
-Owner-only points (money, authority, credentials, irreversible effects, spec or ADR contradictions, weakening a gate) always park the run, whatever the mode.
+Owner-only points (money, authority, credentials, irreversible effects, spec or ADR contradictions, weakening a gate) always park the run, whatever the mode. A UX Pilot design run spends credits, so it is one of them.
 
 ## Choosing the next feature
 
-In maintenance, the host asks `product-audit` for the next feature. The audit's `next` and its summary name the single `Must` item with the most user consequence, with rationale and evidence. The host announces it under `owner_mode` and starts a feature run with that objective. Maintenance runs never add features on their own; this hand-off is the only path from audit to new behavior.
+In maintenance, the host asks `product-audit` for the next feature. The audit orders `next` by consequence for the user: `next[0]` is the single `Must` item to build, and its `why` carries the rationale and the evidence. The host announces it under `owner_mode` and starts a feature run with that objective. Maintenance runs never add features on their own; this hand-off is the only path from audit to new behavior.
 
 ## Blocking rules the host enforces
 
 - Verify cannot `pass` with an open `blocker` or `major` finding, or with the gate red.
-- A diff that touches `gates.json`, a tool allow-list (`.gitleaksignore`, `osv-scanner.toml`, `.trivyignore`) or visual baselines outside the designed screens needs an owner decision on record; the host's review should reject it otherwise.
+- A diff that weakens the gate needs an owner decision on record: removing a check, setting `blocking: false`, adding or extending a waiver, raising a threshold, adding an allow-list entry, or accepting a visual baseline outside the designed screens. Adding checks and tightening them is the gate's ratchet and needs none. The host's review should reject a weakening diff without the decision.
 - `minor` findings go into the PR body and the next audit's baseline; they never block.
 
 ## Mapping onto BB Factory today
@@ -77,4 +76,4 @@ For reference when the integration is built (`~/Projects/bb-factory`, December 2
 
 - Vendor the four folders the way `scripts/vendor-matt-skills.mjs` vendors Matt Pocock's skills, and inline them with `skillSection`.
 - Verdicts map directly: `journey-proof` verify returns `pass|fail|ask` like the verify station; `quality-gates`, `product-audit` and `experience-design` return `ok|ask|fail` like the spec and setup stations.
-- New pieces: a `design` station in the feature Procedure between grill and spec, `owner_mode` in the project's Autonomy policy, `node scripts/gate.mjs` as the default `verifyCommand` and as the CI command when `gates.json` exists, and `product-audit` as the evidence behind `pilot announce`.
+- New pieces: a `design` station in the feature Procedure between grill and spec, `owner_mode` in the project's Autonomy policy, `node scripts/gate.mjs` as the default `verifyCommand` and as the CI command when `gates.json` exists, and the scorecard and decisions in `JOURNEYS.md` as the evidence behind `pilot announce`.

@@ -401,7 +401,7 @@ function runCheck(check, configDir, evidenceDir) {
       cwd: configDir,
       detached: true,
       stdio: ['ignore', 'pipe', 'pipe'],
-      env: process.env,
+      env: { ...process.env, GATE_EVIDENCE: relativePosix(configDir, evidenceDir) || '.' },
     });
   } catch (error) {
     fs.writeSync(fd, `gate: failed to start check: ${error.message}\n`);

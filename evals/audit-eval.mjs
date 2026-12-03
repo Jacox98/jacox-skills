@@ -3,10 +3,18 @@
 // score how many planted defects its verdict envelope recalls.
 //
 // Usage: npm run eval:audit
-// Env:   AGENT_CMD       agent command, prompt on stdin (default: claude -p)
-//        MIN_RECALL      minimum recall, 0..1 (default: 0.8)
+// Env:   AGENT_CMD         agent command, prompt on stdin (default: claude -p)
+//        AUDIT_EVAL_MODE   guided | free | both (default: both)
+//        MIN_RECALL        minimum recall for the guided run, 0..1 (default: 0.8)
+//        MIN_FREE_RECALL   minimum recall for the free run; unset means report only
+//        MIN_PRECISION     minimum share of findings attributable to a defect (default: 0.5)
 //        AUDIT_EVAL_SCRATCH  scratch root (default: os.tmpdir())
 //        AGENT_TIMEOUT   seconds for the agent (default: 1800)
+//
+// Guided gives the agent the journeys to walk. Free does not: it measures
+// journey discovery, so its recall is reported and only gated when
+// MIN_FREE_RECALL is set. Both runs validate the shared verdict envelope and
+// match findings to defects one-to-one.
 //
 // The agent gets a source snapshot without DEFECTS.md or this eval's answer
 // key, and every write goes under the scratch run directory.
@@ -27,6 +35,25 @@ const FINISHED_PATH = path.join(REPO_ROOT, 'product-audit', 'FINISHED.md');
 const OPERATING_PATH = path.join(REPO_ROOT, 'product-audit', 'OPERATING.md');
 
 const DEFAULT_AGENT_CMD = 'claude -p';
+const MODES = ['guided', 'free', 'both'];
+const ENVELOPE = ['verdict', 'summary', 'findings', 'decisions', 'questions', 'artifacts', 'next'];
+const VERDICTS = new Set(['ok', 'ask', 'fail']);
+const SEVERITIES = new Set(['blocker', 'major', 'minor']);
+const STATUSES = new Set(['confirmed', 'suspected']);
+const LENSES = new Set([
+  'completeness',
+  'states',
+  'clarity',
+  'trust',
+  'look',
+  'access',
+  'operability',
+  'code',
+  'infra',
+  'security',
+]);
+const FINDING_FIELDS = ['id', 'severity', 'status', 'journey', 'lens', 'title', 'evidence', 'fix'];
+
 const AGENT_TIMEOUT_SECONDS = Number.parseInt(process.env.AGENT_TIMEOUT ?? '1800', 10);
 const AGENT_TIMEOUT_MS =
   (Number.isFinite(AGENT_TIMEOUT_SECONDS) && AGENT_TIMEOUT_SECONDS > 0
@@ -55,15 +82,55 @@ async function main() {
     return 1;
   }
 
-  const minRecall = Number.parseFloat(process.env.MIN_RECALL ?? '0.8');
-  if (!Number.isFinite(minRecall) || minRecall < 0 || minRecall > 1) {
-    fail(`MIN_RECALL must be a number between 0 and 1, got: ${process.env.MIN_RECALL}`);
+  const mode = process.env.AUDIT_EVAL_MODE ?? 'both';
+  if (!MODES.includes(mode)) {
+    fail(`AUDIT_EVAL_MODE must be one of ${MODES.join(', ')}; got ${mode}`);
     return 1;
   }
 
+  const minRecall = parseRatio('MIN_RECALL', '0.8');
+  const minFreeRecall = process.env.MIN_FREE_RECALL === undefined ? null : parseRatio('MIN_FREE_RECALL');
+  const minPrecision = parseRatio('MIN_PRECISION', '0.5');
+  if (minRecall === null || minPrecision === null || (minFreeRecall === null && process.env.MIN_FREE_RECALL !== undefined)) {
+    return 1;
+  }
+
+  const runs = [];
+  for (const each of mode === 'both' ? ['guided', 'free'] : [mode]) {
+    const run = await runMode({ expected, mode: each, minRecall, minFreeRecall, minPrecision });
+    if (run === null) return 1;
+    runs.push(run);
+  }
+
+  const failed = runs.filter((run) => run.gated && !run.passed);
+  console.log('');
+  console.log('audit-eval: modes');
+  for (const run of runs) {
+    const gate = run.gated ? (run.passed ? 'PASS' : 'FAIL') : 'reported';
+    console.log(
+      `audit-eval: ${run.mode.padEnd(7)} recall ${percent(run.recall)} precision ${percent(run.precision)} ${gate}`,
+    );
+  }
+  console.log(
+    `audit-eval: thresholds recall ${percent(minRecall)}${minFreeRecall === null ? '' : ` (free ${percent(minFreeRecall)})`}, precision ${percent(minPrecision)}`,
+  );
+  return failed.length > 0 ? 1 : 0;
+}
+
+function parseRatio(name, fallback) {
+  const raw = process.env[name] ?? fallback;
+  const value = Number.parseFloat(raw);
+  if (!Number.isFinite(value) || value < 0 || value > 1) {
+    fail(`${name} must be a number between 0 and 1, got: ${raw}`);
+    return null;
+  }
+  return value;
+}
+
+async function runMode({ expected, mode, minRecall, minFreeRecall, minPrecision }) {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const scratchRoot = process.env.AUDIT_EVAL_SCRATCH || os.tmpdir();
-  const runDir = path.join(scratchRoot, `audit-eval-${stamp}`);
+  const runDir = path.join(scratchRoot, `audit-eval-${mode}-${stamp}`);
   const evidenceDir = path.join(runDir, 'evidence');
   const productDir = path.join(runDir, 'product');
   fs.mkdirSync(evidenceDir, { recursive: true });
@@ -75,14 +142,14 @@ async function main() {
   const server = await startServer(port, productDir);
 
   try {
-    const prompt = buildPrompt({ url, evidenceDir, productDir });
+    const prompt = buildPrompt({ url, evidenceDir, productDir, mode });
     fs.writeFileSync(path.join(runDir, 'prompt.txt'), `${prompt}\n`);
 
     const agentCmd = process.env.AGENT_CMD || DEFAULT_AGENT_CMD;
-    console.log(`audit-eval: product ${url}`);
-    console.log(`audit-eval: agent   ${agentCmd}`);
-    console.log(`audit-eval: run dir ${runDir}`);
-    console.log('audit-eval: running the agent (this can take a while)');
+    console.log(`audit-eval: [${mode}] product ${url}`);
+    console.log(`audit-eval: [${mode}] agent   ${agentCmd}`);
+    console.log(`audit-eval: [${mode}] run dir ${runDir}`);
+    console.log(`audit-eval: [${mode}] running the agent (this can take a while)`);
 
     const started = Date.now();
     const agent = await runAgent(agentCmd, prompt, runDir, AGENT_TIMEOUT_MS);
@@ -91,56 +158,76 @@ async function main() {
     fs.writeFileSync(path.join(runDir, 'agent.stdout.txt'), agent.stdout);
     fs.writeFileSync(path.join(runDir, 'agent.stderr.txt'), agent.stderr);
 
-    console.log(`audit-eval: agent finished in ${seconds}s with exit code ${agent.exitCode}`);
+    console.log(`audit-eval: [${mode}] agent finished in ${seconds}s with exit code ${agent.exitCode}`);
     if (agent.timedOut) {
-      fail(`agent exceeded ${AGENT_TIMEOUT_MS / 1000}s (output saved under ${runDir})`);
-      return 1;
+      fail(`[${mode}] agent exceeded ${AGENT_TIMEOUT_MS / 1000}s (output saved under ${runDir})`);
+      return null;
     }
     if (agent.exitCode !== 0) {
-      fail(`agent exited ${agent.exitCode}; stderr tail:\n${tail(agent.stderr, 4000)}`);
-      return 1;
+      fail(`[${mode}] agent exited ${agent.exitCode}; stderr tail:\n${tail(agent.stderr, 4000)}`);
+      return null;
     }
 
     const verdict = extractVerdict(agent.stdout);
     if (!verdict) {
       fail(
-        `no fenced json verdict block with a findings array in stdout; tail:\n${tail(agent.stdout, 4000)}`,
+        `[${mode}] no fenced json verdict block with a findings array in stdout; tail:\n${tail(agent.stdout, 4000)}`,
       );
-      return 1;
+      return null;
     }
     fs.writeFileSync(path.join(runDir, 'verdict.json'), `${JSON.stringify(verdict, null, 2)}\n`);
 
+    const problems = validateVerdict(verdict);
+    if (problems.length > 0) {
+      fail(`[${mode}] verdict does not match the shared envelope:\n- ${problems.join('\n- ')}`);
+      return null;
+    }
+
     console.log(
-      `audit-eval: verdict ${String(verdict.verdict ?? '(missing)')} with ${verdict.findings.length} finding(s)`,
+      `audit-eval: [${mode}] verdict ${verdict.verdict} with ${verdict.findings.length} finding(s)`,
     );
 
-    const rows = scoreFindings(expected, verdict.findings);
+    const scored = scoreFindings(expected, verdict.findings);
     fs.writeFileSync(
       path.join(runDir, 'scoring.json'),
-      `${JSON.stringify({ minRecall, recall: recallOf(rows), rows }, null, 2)}\n`,
+      `${JSON.stringify({ mode, minRecall, minFreeRecall, minPrecision, ...scored }, null, 2)}\n`,
     );
 
-    printTable(rows);
-    const found = rows.filter((row) => row.found).length;
-    const recall = found / rows.length;
-    const passed = recall >= minRecall;
+    printTable(scored.rows);
     console.log('');
     console.log(
-      `audit-eval: recall ${found}/${rows.length} (${(recall * 100).toFixed(1)}%) — minimum ${(minRecall * 100).toFixed(1)}%: ${passed ? 'PASS' : 'FAIL'}`,
+      `audit-eval: [${mode}] recall ${scored.found}/${scored.rows.length} (${percent(scored.recall)}); ` +
+        `precision ${scored.attributed}/${scored.findings} (${percent(scored.precision)})`,
     );
-    if (!passed) {
+    if (scored.found < scored.rows.length) {
       console.log(
-        `audit-eval: missed: ${rows
+        `audit-eval: [${mode}] missed: ${scored.rows
           .filter((row) => !row.found)
           .map((row) => `${row.id} (${row.title})`)
           .join('; ')}`,
       );
     }
-    console.log(`audit-eval: artifacts under ${runDir}`);
-    return passed ? 0 : 1;
+    const unattributed = scored.findings - scored.attributed;
+    if (unattributed > 0) {
+      console.log(`audit-eval: [${mode}] ${unattributed} finding(s) cite no planted defect`);
+    }
+
+    const threshold = mode === 'free' ? minFreeRecall : minRecall;
+    const gated = threshold !== null;
+    const passed =
+      !gated || (scored.recall >= threshold && scored.precision >= minPrecision);
+    console.log(
+      `audit-eval: [${mode}] ${gated ? `minimum recall ${percent(threshold)}, precision ${percent(minPrecision)}: ${passed ? 'PASS' : 'FAIL'}` : 'reported only (set MIN_FREE_RECALL to gate it)'}`,
+    );
+    console.log(`audit-eval: [${mode}] artifacts under ${runDir}`);
+    return { mode, ...scored, gated, passed };
   } finally {
     await stopServer(server);
   }
+}
+
+function percent(value) {
+  return `${(value * 100).toFixed(1)}%`;
 }
 
 function fail(message) {
@@ -158,10 +245,14 @@ function copyProductSnapshot(destination) {
   }
 }
 
-function buildPrompt({ url, evidenceDir, productDir }) {
+function buildPrompt({ url, evidenceDir, productDir, mode }) {
   const operating = fs.existsSync(OPERATING_PATH)
     ? `- Worker contract: ${OPERATING_PATH}\n`
     : '';
+  const journeys =
+    mode === 'guided'
+      ? `Walk the product as a newcomer through its journeys. Cover at least: first use with no data, add a server and see it listed after reload, the form error path, and the delete action. Look at desktop width and at phone width (375 px). Use a real browser for the walk and save a screenshot at each important step. Read the source snapshot to verify capabilities instead of guessing.`
+      : `Walk the product as a newcomer and decide for yourself which journeys a user comes to complete. Look at desktop width and at phone width (375 px). Use a real browser for the walk and save a screenshot at each important step. Read the source snapshot to verify capabilities instead of guessing.`;
   return `You are running the product-audit skill in autonomous mode. No human is available: do not ask questions, do not call grilling, and do not wait for approval. Make the call yourself and record owner decisions as decisions with owner_review "veto".
 
 Read and follow:
@@ -174,9 +265,9 @@ The product under audit is already running at:
 A source snapshot served by this instance is at:
   ${productDir}
 
-Walk the product as a newcomer through its journeys. Cover at least: first use with no data, add a server and see it listed after reload, the form error path, and the delete action. Look at desktop width and at phone width (375 px). Use a real browser for the walk and save a screenshot at each important step. Read the source snapshot to verify capabilities instead of guessing.
+${journeys}
 
-Write every screenshot and every piece of evidence under:
+Read the whole skill, including the cut line in step 4 and the artifacts it asks for. Write every screenshot and every piece of evidence under:
   ${evidenceDir}
 
 Constraints:
@@ -188,29 +279,8 @@ Constraints:
 
 Apply every lens in the finished bar to every journey you walked. Give each finding a status and a severity by consequence for the user. Use the product's own words in titles and fixes; put the exact observation (selector, screenshot path, command output) in the evidence field.
 
-Finish with one fenced json block holding exactly the shared verdict envelope, and nothing after it:
-
-\`\`\`json
-{
-  "verdict": "product-audit",
-  "summary": "one or two sentences",
-  "findings": [
-    {
-      "id": "F1",
-      "severity": "blocker|major|minor",
-      "status": "confirmed|suspected",
-      "journey": "journey name",
-      "lens": "completeness|states|clarity|trust|look|access|operability|code|infra|security",
-      "title": "short product-level finding",
-      "evidence": "the exact observation, screenshot path or command",
-      "fix": "the smallest change"
-    }
-  ],
-  "decisions": [],
-  "questions": [],
-  "artifacts": ["absolute paths under the evidence directory"]
-}
-\`\`\``;
+Finish with one fenced json block holding exactly the shared verdict envelope in ${OPERATING_PATH}, and nothing after it. Verdicts are ok, ask or fail. Set a finding's journey to null when it names none. Order next by consequence for the user and give each entry a why.
+`;
 }
 
 function freePort() {
@@ -347,10 +417,124 @@ function extractVerdict(stdout) {
   return null;
 }
 
+function validateVerdict(verdict) {
+  const problems = [];
+  const keys = Object.keys(verdict).sort();
+  const missing = ENVELOPE.filter((field) => !keys.includes(field));
+  const extra = keys.filter((field) => !ENVELOPE.includes(field));
+  if (missing.length > 0) problems.push(`missing field(s): ${missing.join(', ')}`);
+  if (extra.length > 0) problems.push(`unexpected field(s): ${extra.join(', ')}`);
+  if (!VERDICTS.has(verdict.verdict)) problems.push(`verdict must be one of ${[...VERDICTS].join(', ')}`);
+  if (typeof verdict.summary !== 'string' || verdict.summary.trim() === '') {
+    problems.push('summary must be a non-empty string');
+  }
+
+  if (!Array.isArray(verdict.findings)) {
+    problems.push('findings must be an array');
+  } else {
+    verdict.findings.forEach((finding, index) => {
+      const where = `findings[${index}]`;
+      if (!finding || typeof finding !== 'object' || Array.isArray(finding)) {
+        problems.push(`${where} must be an object`);
+        return;
+      }
+      const absent = FINDING_FIELDS.filter((field) => !(field in finding));
+      if (absent.length > 0) problems.push(`${where} is missing ${absent.join(', ')}`);
+      if (!SEVERITIES.has(finding.severity)) problems.push(`${where}.severity is invalid`);
+      if (!STATUSES.has(finding.status)) problems.push(`${where}.status is invalid`);
+      if (!LENSES.has(finding.lens)) problems.push(`${where}.lens is invalid`);
+      if (!(typeof finding.journey === 'string' || finding.journey === null)) {
+        problems.push(`${where}.journey must be a string or null`);
+      }
+      for (const field of ['id', 'title', 'evidence', 'fix']) {
+        if (typeof finding[field] !== 'string' || finding[field].trim() === '') {
+          problems.push(`${where}.${field} must be a non-empty string`);
+        }
+      }
+    });
+  }
+
+  if (!Array.isArray(verdict.decisions)) {
+    problems.push('decisions must be an array');
+  } else {
+    verdict.decisions.forEach((decision, index) => {
+      const where = `decisions[${index}]`;
+      if (!decision || typeof decision !== 'object') {
+        problems.push(`${where} must be an object`);
+        return;
+      }
+      for (const field of ['id', 'decision', 'why']) {
+        if (typeof decision[field] !== 'string' || decision[field].trim() === '') {
+          problems.push(`${where}.${field} must be a non-empty string`);
+        }
+      }
+      if (!['veto', 'none'].includes(decision.owner_review)) {
+        problems.push(`${where}.owner_review must be veto or none`);
+      }
+    });
+  }
+
+  if (!Array.isArray(verdict.questions)) {
+    problems.push('questions must be an array');
+  } else {
+    verdict.questions.forEach((question, index) => {
+      const where = `questions[${index}]`;
+      if (!question || typeof question !== 'object') {
+        problems.push(`${where} must be an object`);
+        return;
+      }
+      for (const field of ['id', 'question', 'recommended']) {
+        if (typeof question[field] !== 'string' || question[field].trim() === '') {
+          problems.push(`${where}.${field} must be a non-empty string`);
+        }
+      }
+      if (!Array.isArray(question.options) || question.options.length === 0) {
+        problems.push(`${where}.options must be a non-empty array`);
+      }
+    });
+    if (verdict.verdict === 'ask' && verdict.questions.length === 0) {
+      problems.push('an ask verdict needs at least one question');
+    }
+    if (verdict.verdict !== 'ask' && verdict.questions.length > 0) {
+      problems.push('questions must be empty unless the verdict is ask');
+    }
+  }
+
+  if (!Array.isArray(verdict.artifacts) || verdict.artifacts.some((item) => typeof item !== 'string')) {
+    problems.push('artifacts must be an array of strings');
+  }
+
+  if (!Array.isArray(verdict.next)) {
+    problems.push('next must be an array');
+  } else {
+    verdict.next.forEach((entry, index) => {
+      const where = `next[${index}]`;
+      if (!entry || typeof entry !== 'object') {
+        problems.push(`${where} must be an object`);
+        return;
+      }
+      if (typeof entry.skill !== 'string' || entry.skill.trim() === '') {
+        problems.push(`${where}.skill must be a non-empty string`);
+      }
+      if (!Array.isArray(entry.for)) problems.push(`${where}.for must be an array`);
+      if (typeof entry.why !== 'string' || entry.why.trim() === '') {
+        problems.push(`${where}.why must be a non-empty string`);
+      }
+    });
+  }
+
+  return problems;
+}
+
+/** One-to-one: each defect claims at most one finding and each finding one defect. */
 function scoreFindings(expected, findings) {
-  return expected.map((item) => {
+  const claimed = new Set();
+  let attributed = 0;
+  const rows = expected.map((item) => {
     let foundBy = null;
+    let severityAgrees = null;
     for (const finding of findings) {
+      if (claimed.has(finding)) continue;
       const haystack = [finding.title, finding.evidence, finding.fix]
         .filter((value) => typeof value === 'string')
         .join('\n');
@@ -364,6 +548,9 @@ function scoreFindings(expected, findings) {
         }
         if (regex.test(haystack)) {
           foundBy = finding.id ?? finding.title ?? '(finding without id)';
+          severityAgrees = finding.severity === item.severity;
+          claimed.add(finding);
+          attributed += 1;
           break;
         }
       }
@@ -377,12 +564,19 @@ function scoreFindings(expected, findings) {
       gate: item.gate,
       found: foundBy !== null,
       foundBy,
+      severityAgrees,
     };
   });
-}
 
-function recallOf(rows) {
-  return rows.filter((row) => row.found).length / rows.length;
+  const found = rows.filter((row) => row.found).length;
+  return {
+    rows,
+    found,
+    findings: findings.length,
+    attributed,
+    recall: rows.length > 0 ? found / rows.length : 0,
+    precision: findings.length > 0 ? attributed / findings.length : 1,
+  };
 }
 
 function printTable(rows) {

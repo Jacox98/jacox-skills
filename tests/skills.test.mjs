@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -160,5 +161,68 @@ test("README layout tree matches the files on disk", () => {
       if (statSync(join(ROOT, skill, file)).isDirectory()) continue;
       assert.ok(listed.some((entry) => entry.path === `${skill}/${file}`), `${skill}/${file} appears in the Layout tree`);
     }
+  }
+});
+
+test("the seeded app runs a byte-for-byte copy of the Playwright kit", () => {
+  const template = read("quality-gates/templates/e2e/journey.ts");
+  const seeded = read("evals/seeded-app/e2e/journey.ts");
+  assert.equal(seeded, template, "evals/seeded-app/e2e/journey.ts must be copied, not edited");
+});
+
+test("the example gate config is valid and names every check", () => {
+  const config = resolve(ROOT, "quality-gates/templates/gates.example.json");
+  const result = spawnSync(process.execPath, [resolve(ROOT, "quality-gates/templates/gate.mjs"), "--list", "--config", config], {
+    cwd: ROOT,
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const listed = [...result.stdout.matchAll(/^([a-z0-9-]+)\t/gm)].map((match) => match[1]);
+  const configured = JSON.parse(read("quality-gates/templates/gates.example.json")).checks.map((check) => check.id);
+  assert.deepEqual(listed, configured);
+});
+
+test("the factory doc names each skill's own verdicts", () => {
+  const factory = read("docs/factory-integration.md");
+  for (const skill of skills) {
+    const block = lastJsonBlock(read(`${skill}/SKILL.md`));
+    assert.ok(block, `${skill} has a verdict block`);
+    assert.ok(factory.includes(`\`${block.verdict}\``), `${skill}'s ${block.verdict} appears in docs/factory-integration.md`);
+  }
+  assert.doesNotMatch(factory, /`revise`/, "the fallback names only verdicts a skill emits");
+});
+
+test("journey statuses agree across README, OPERATING and product-audit", () => {
+  const operating = read("product-audit/OPERATING.md");
+  const line = /Journey statuses, in `JOURNEYS\.md` only: (.*)/.exec(operating);
+  assert.ok(line, "OPERATING lists the journey statuses");
+  const statuses = [...line[1].matchAll(/`([A-Za-z]+)/g)].map((match) => match[1]).sort();
+  assert.ok(statuses.length >= 6);
+  for (const file of ["README.md", "product-audit/SKILL.md"]) {
+    const text = read(file);
+    for (const status of statuses) assert.ok(text.includes(status), `${file} names ${status}`);
+  }
+});
+
+test("OPERATING's envelope documents decisions and next entries", () => {
+  const block = lastJsonBlock(read("product-audit/OPERATING.md"));
+  assert.deepEqual(Object.keys(block.decisions[0]).sort(), ["decision", "id", "owner_review", "why"]);
+  assert.deepEqual(Object.keys(block.next[0]).sort(), ["for", "skill", "why"]);
+  assert.match(block.findings[0].journey, /null/, "a finding may name no journey");
+});
+
+test("the eval fixtures are shaped the way both evals read them", () => {
+  const expected = JSON.parse(read("evals/expected-findings.json"));
+  const lenses = new Set(["completeness", "states", "clarity", "trust", "look", "access", "operability", "code", "infra", "security"]);
+  const ids = new Set();
+  for (const item of expected) {
+    assert.ok(!ids.has(item.id), `duplicate ${item.id}`);
+    ids.add(item.id);
+    assert.ok(lenses.has(item.lens), `${item.id} lens`);
+    assert.match(item.severity, /^(blocker|major|minor)$/);
+    assert.ok(Array.isArray(item.match) && item.match.length > 0, `${item.id} has match patterns`);
+    for (const source of item.match) assert.doesNotThrow(() => new RegExp(source), `${item.id} regex ${source}`);
+    assert.ok(item.gate === null || typeof item.gate === "string", `${item.id} gate`);
+    assert.ok(expected.every((other) => other.id !== item.id || other === item));
   }
 });

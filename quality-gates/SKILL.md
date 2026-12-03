@@ -14,7 +14,7 @@ The runner, the Playwright kit and the CI workflow are templates in [templates/]
 ## Modes
 
 - **Install**: no `gates.json` yet. Run every step.
-- **Maintain**: `gates.json` exists. Run step 1, then reconcile: add checks for stack the gate does not cover yet, treat each expired waiver as a failing check to fix, and refresh the runner and kit from the templates. Skip to step 5.
+- **Maintain**: `gates.json` exists. Run step 1, then reconcile: add checks for stack the gate does not cover yet (steps 2-4 for those only), treat each expired waiver as a failing check to fix, and refresh the runner and kit from the templates. Refresh `gate.mjs` and `journey.ts` by copying them whole; never overwrite the adapted `playwright.config.ts` or `gates.json`. Carry on at step 5.
 
 ## Process
 
@@ -45,7 +45,7 @@ Done when the files are in place and `node scripts/gate.mjs --list` prints every
 Run the gate. For every failing check, decide by cost:
 
 - Fix it now when the fix is mechanical and behavior-preserving (formatting, an auto-fixable lint rule, a missing label).
-- Otherwise file a ticket in the tracker for it, then make the check non-blocking with a `waiver` naming that ticket and an `until` date 30 days ahead. Record each waiver as a product decision.
+- Otherwise file a ticket in the tracker for it, then make the check non-blocking with a `waiver` naming that ticket and an `until` date 30 days ahead. While installing a gate where none existed, each waiver is a product decision under `owner_mode`; once the gate is green, adding or extending one is owner-only and goes to the `ask` round.
 
 A check that cannot run in this environment (no Docker, no browser) is not waived: leave it blocking and report the missing prerequisite as a finding.
 
@@ -70,7 +70,7 @@ Commit the gate when `writes` is granted. Report the checks by layer, the waiver
 
 ## Verdict
 
-- `ok`: the gate is installed or reconciled, exits 0 (or only reports missing prerequisites), and every layer was proven to bite.
+- `ok`: the gate is installed or reconciled and every layer was proven to bite; any waiver it carries is recorded with a ticket and a date, and this run removed no check and loosened no threshold. Missing prerequisites and red checks this run cannot fix are `major` findings; they do not turn `ok` into `fail`.
 - `ask`: an owner-only point blocks the gate: a waiver, a removed check, a paid tool, a CI secret.
 - `fail`: the gate cannot be installed; findings say why.
 

@@ -13,7 +13,7 @@ Read [OPERATING.md](../product-audit/OPERATING.md) first: it owns decisions, evi
 
 ### 1. Scope
 
-Read `JOURNEYS.md`, `DESIGN.md`, `GLOSSARY.md`, the objective and the latest audit report. Take the journey the objective names; otherwise the first `Must` journey whose status is not `Works`, `Designed` or `Proven`.
+Read `JOURNEYS.md` (its scorecard and decisions), `DESIGN.md`, `GLOSSARY.md`, the objective and the latest audit report when one exists. Take the journey the objective names; otherwise the first `Must` journey whose status is not `Works`, `Designed` or `Proven`.
 
 One journey per run. Two journeys sharing most of their screens can go together; anything wider, design the highest-leverage journey, say which and why, and list the rest under `next`.
 
@@ -54,7 +54,9 @@ Done when every screen has a job, a primary action, final copy and a design for 
 
 ### 5. Mockup
 
-Build one self-contained HTML file at `<evidence_dir>/mockup/index.html` (inline CSS and JS, the project's token values, no network). It shows one screen at a time at full size in its real surroundings, with controls to step through the flow and to switch each screen between its states, realistic data throughout (plausible names, real lengths, believable numbers), and the flow diagram on an overview page.
+When a person is present and the UX Pilot MCP server is connected, [UXPILOT.md](UXPILOT.md) offers a canvas that replaces this step; the HTML mockup is the default and the only path inside an autonomous run.
+
+Otherwise build one self-contained HTML file at `<evidence_dir>/mockup/index.html` (inline CSS and JS, the project's token values, no network). It shows one screen at a time at full size in its real surroundings, with controls to step through the flow and to switch each screen between its states, realistic data throughout (plausible names, real lengths, believable numbers), and the flow diagram on an overview page.
 
 Screenshot every screen in every state at both widths into `<evidence_dir>/mockup/shots/`.
 
@@ -62,15 +64,15 @@ Done when every screen and state is reachable in the mockup, renders without con
 
 ### 6. Critique and converge
 
-Review your own screenshots as a strict design reviewer would, against the finished bar and `DESIGN.md`: hierarchy, spacing, alignment, type scale, contrast, overflow at 375 px, state coverage, copy. Every failure is a finding; fix it in the mockup and re-shoot. Repeat until a full pass finds nothing above `minor`.
+Review your own screenshots as a strict design reviewer would, against the finished bar and `DESIGN.md`: hierarchy, spacing, alignment, type scale, contrast, overflow at 375 px, state coverage, copy. Every failure is a finding; fix it in the mockup and re-shoot. Where the project's Playwright kit is installed, run `expectAccessible` and `expectNoHorizontalOverflow` against the mockup so the mechanical part is not judged by eye. Repeat until a full pass finds nothing above `minor`, with at most three passes: whatever is still above `minor` after the third becomes a finding for the spec and the implementers.
 
 When one piece has two or more reasonable designs that trade one cost for another and neither `DESIGN.md` nor the finished bar decides, build each as a variant that differs on a named axis (layout, density, interaction model, emphasis), compare their screenshots side by side, and choose by who uses the product and how often. Record the choice as a product decision, with the losing variants' screenshots as its evidence.
 
-Done when a full critique pass finds nothing above `minor`, and every product decision is recorded.
+Done when a full critique pass finds nothing above `minor` (or the third pass has run), and every product decision is recorded.
 
 ### 7. Record
 
-- **Design brief** next to the spec, where `docs/agents/issue-tracker.md` puts feature material (for a local tracker, `.scratch/<feature-slug>/design.md`): the one-sentence brief, the flow diagram, each screen's job, hierarchy, copy and states, the product decisions, and one desktop and one phone screenshot per screen copied beside it. The spec writer turns this into user stories and interaction decisions; the implementers build from it.
+- **Design brief** next to the spec, where `docs/agents/issue-tracker.md` puts feature material (for a local tracker, `.scratch/<feature-slug>/design.md`): the one-sentence brief, the flow diagram, each screen's job, hierarchy, copy and states, the product decisions, and one desktop and one phone screenshot per screen copied beside it. Say which path produced the screens, and add the canvas link when one exists. The spec writer turns this into user stories and interaction decisions; the implementers build from it.
 - **`DESIGN.md`** at the repo root: the product's personality in one line, a pointer to the tokens file and component library (never a copy of their values), and the reusable patterns this run settled: how empty states, errors, confirmations, forms and lists look and speak. Patterns only, never per-journey details.
 - **`JOURNEYS.md`**: rewrite this journey's steps as designed, set its status to `Designed`, and list the states each step must handle.
 
@@ -78,7 +80,7 @@ Fill `next` with `to-spec` for this journey, then `journey-proof` once it is bui
 
 ## Verdict
 
-- `ok`: the design brief, `DESIGN.md` and `JOURNEYS.md` are written or proposed.
+- `ok`: the design brief, `DESIGN.md` and `JOURNEYS.md` are written or proposed, with no `blocker` or `major` finding open.
 - `ask`: an owner-only point blocks the design, or `owner_mode` is `approve` and a product decision needs approval.
 - `fail`: the journey cannot be designed (contradictory requirements, missing product); findings say why.
 

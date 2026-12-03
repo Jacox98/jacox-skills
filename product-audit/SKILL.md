@@ -7,7 +7,7 @@ description: Audit a project as a finished product by walking its user journeys 
 
 Run the project the way a **newcomer** would, walk its **journeys** end to end, hold every screen and output against the **finished bar**, and leave a `JOURNEYS.md` that says what the product must let its user do and how each journey stands today.
 
-Read [OPERATING.md](OPERATING.md) first: it owns decisions, evidence, durable files, severity and the verdict. The audit is read-only on product code; the only file it writes is `JOURNEYS.md`.
+Read [OPERATING.md](OPERATING.md) first: it owns decisions, evidence, durable files, severity and the verdict. The audit is read-only on product code; the only durable file it writes is `JOURNEYS.md`. Its report and screenshots go to `evidence_dir`.
 
 A **journey** is one thing the product's user comes to do, from a concrete starting state, through ordinary actions, to a visible saved result they can come back to. "Add a server and see it monitored" is a journey; "the settings page" is a surface.
 
@@ -72,15 +72,23 @@ Create or update `JOURNEYS.md` at the repo root:
 2. ...
 
 **Open gaps:** <finding titles still to fix, one line each, or "None">
+
+## Scorecard (<date>)
+
+| Journey | Status | Change since baseline | Worst open finding |
+
+## Product decisions
+
+<one line each: the decision, its date, and the evidence; a veto decision stays here until the owner overturns it>
 ```
 
 Statuses come from what you observed. Keep `Designed` and `Proven` set by other skills unless your walk contradicts them; then downgrade the status and say why in the finding. Remove `Drop` journeys.
 
-Write `report.md` in `evidence_dir`, linking its screenshots: the product in one paragraph, the product decisions taken (first, when `owner_mode` is `veto`), a journey scorecard (journey, status, change since baseline, worst finding), the findings grouped by journey, and the cut line. Write for someone strong on infrastructure who is not a designer: say what the user sees and feels, then why it matters.
+Write `report.md` in `evidence_dir`, linking its screenshots: the product in one paragraph, the product decisions taken (first, when `owner_mode` is `veto`), a journey scorecard (journey, status, change since baseline, worst finding), the findings grouped by journey, and the cut line. `evidence_dir` is throwaway: copy the scorecard and the product decisions into the same sections of `JOURNEYS.md`, so a later run, another worktree or the factory still has them. Write for someone strong on infrastructure who is not a designer: say what the user sees and feels, then why it matters.
 
 ### 6. Hand off
 
-Fill `next` for every `Must` item:
+Fill `next` for every `Must` item, ordered by consequence for the user. `next[0]` is the recommendation the host acts on, and each entry carries the `why`:
 
 - A new or changed flow, screen or look → `experience-design`
 - Behavior clear enough to specify → `to-spec`
@@ -88,7 +96,7 @@ Fill `next` for every `Must` item:
 - A gate check missing or failing, or no gate at all → `quality-gates`
 - Friction from the code's structure, not the product → `improve-codebase-architecture`
 
-When the host asks for the next feature to build, name the single `Must` item with the most user consequence, with its rationale and evidence.
+`next[0]` is the answer when the host asks for the next feature to build: the single `Must` item with the most user consequence, with its rationale and evidence.
 
 ## Verdict
 

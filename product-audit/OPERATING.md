@@ -16,6 +16,7 @@ The station prompt (or the person invoking the skill) may set these. Use the def
 | `evidence_dir` | Where screenshots, logs and reports go | `.evidence/<YYYYMMDD-HHMM>-<skill>/` at the repo root, gitignored |
 | `base` | Fixed point for "what changed" | `git merge-base origin/HEAD HEAD`, else the first commit |
 | `writes` | Whether this station may edit and commit | Granted, unless the prompt says read-only |
+| `mode` | Which mode a two-mode skill runs in (`journey-proof`: author or verify) | Author when `writes` is granted, verify when it is read-only; an explicit request to verify wins |
 
 ## Decide, don't wait
 
@@ -28,6 +29,8 @@ Every open point is one of four kinds. Classify it before acting on it.
    - `autonomous`: decide and record it with `owner_review: "none"`.
    - `approve`: put it in the `ask` round.
 4. **Owner-only.** Always `ask`, whatever the mode: spending money or granting authority, credentials, irreversible effects (deleting or migrating user data, breaking a public interface), a contradiction with the spec or an ADR, and **weakening a gate** (deleting a check, making it non-blocking, extending a waiver, raising a threshold, accepting a new visual baseline without a design reason).
+
+   One carve-out: the waivers and allow-list entries `quality-gates` creates while baselining a project that has no gate yet are product decisions under `owner_mode`, each naming a ticket and expiring within 30 days. Once the gate is green, every further waiver, extension or allow-list entry is owner-only.
 
 Gather every open owner-only point into **one** `ask` round: numbered questions, each with the options and your recommended answer, worded so "yes" accepts the recommendation. Continue all work that does not depend on the answer before ending the turn.
 
@@ -46,7 +49,8 @@ These live in the target repo, are created lazily, are updated in place, and kee
 
 | File | Owner | Holds |
 | --- | --- | --- |
-| `JOURNEYS.md` | `product-audit` | What the product must let its user do: each journey's cut line and status |
+| `JOURNEYS.md` | `product-audit` | What the product must let its user do: each journey's cut line and status, the dated scorecard, and the product decisions taken (including waivers) |
+| design brief | `experience-design` | The journey's flow, screens, states and copy, beside the spec |
 | `DESIGN.md` | `experience-design` | Personality, pointer to tokens and component library, reusable patterns |
 | `gates.json`, `scripts/gate.mjs` | `quality-gates` | The deterministic gate every change must keep green |
 | e2e journey tests | `journey-proof` | One test per proven journey, run by the gate |
@@ -63,7 +67,7 @@ By consequence for the product's user, never by how famous the rule is:
 - `major`: it completes only with a workaround, a guess, or help from someone who knows the code; or a gate check fails.
 - `minor`: it completes, but looks unfinished or slows the user down.
 
-`blocker` and `major` block: the verdict cannot be a pass while one is open. `minor` is reported and recorded, and never blocks.
+`blocker` and `major` block the `pass` of `journey-proof` and the `ok` of `experience-design`: those two verdicts cannot be given while one is open. `product-audit` records them in the cut line without changing its verdict, which carries the findings rather than judging them. `quality-gates` reports them as findings without changing its `ok`: a waiver, a missing gate prerequisite or a red baseline is evidence for the next station, not a reason to hide the installed gate. `minor` is reported and recorded, and never blocks. A prerequisite a check needs but this environment lacks (Docker, a browser) is a `major` finding with the gate left blocking.
 
 Each finding is `confirmed` (evidence shows it and you can name the consequence) or `suspected` (one fact is missing: name it). Counter-evidence you found against a candidate drops it; mention it in one line only when it prevents a likely false alarm.
 
@@ -77,14 +81,14 @@ End the reply with the report and then exactly one fenced `json` block, with not
   "summary": "one or two sentences",
   "findings": [
     { "id": "F1", "severity": "blocker|major|minor", "status": "confirmed|suspected",
-      "journey": "journey name", "lens": "completeness|states|clarity|trust|look|access|operability|code|infra|security",
+      "journey": "journey name, or null when the finding names no journey", "lens": "completeness|states|clarity|trust|look|access|operability|code|infra|security",
       "title": "what the user experiences", "evidence": "path or command", "fix": "smallest change that fixes it" }
   ],
-  "decisions": [ { "decision": "what was decided", "why": "evidence and reasoning", "owner_review": "veto|none" } ],
+  "decisions": [ { "id": "D1", "decision": "what was decided", "why": "evidence and reasoning", "owner_review": "veto|none" } ],
   "questions": [ { "id": "Q1", "question": "...", "options": ["..."], "recommended": "..." } ],
   "artifacts": ["paths written or proposed"],
-  "next": [ { "skill": "experience-design|journey-proof|quality-gates|product-audit|to-spec|implement|improve-codebase-architecture", "for": "journey or finding ids" } ]
+  "next": [ { "skill": "experience-design|journey-proof|quality-gates|product-audit|to-spec|implement|improve-codebase-architecture", "for": ["F1", "journey name"], "why": "the consequence that orders this item" } ]
 }
 ```
 
-Use empty arrays, never omit a field. `questions` is non-empty exactly when the verdict is `ask`.
+Use empty arrays, never omit a field. `questions` is non-empty exactly when the verdict is `ask`. A finding from a gate check takes the lens of the bar section that check enforces; the engineering floor is reported as `code`, `infra` or `security`. `decisions[].id` and `findings[].id` are unique within the run and stable enough to be cited by `next`; an owner overturn names the `decisions` id. `next.for` is always an array. `next` is ordered by consequence for the user: a host reads `next[0]` first.

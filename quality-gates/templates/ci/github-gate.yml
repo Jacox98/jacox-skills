@@ -40,6 +40,11 @@ jobs:
       - name: Install dependencies (bun)
         if: hashFiles('bun.lockb') != '' || hashFiles('bun.lock') != ''
         run: bun install --frozen-lockfile
+      - name: Install dependencies (yarn)
+        if: hashFiles('yarn.lock') != ''
+        run: |
+          corepack enable
+          yarn install --immutable
 
       # Browsers are only needed when the project actually depends on Playwright.
       - name: Install Playwright browsers

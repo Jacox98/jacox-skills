@@ -9,6 +9,8 @@ import { defineConfig } from '@playwright/test';
 
 const baseURL = process.env.BASE_URL;
 const webServerCommand = process.env.WEB_SERVER_CMD;
+// The gate exports GATE_EVIDENCE from gates.json's `evidence`; standalone runs use .gate.
+const evidenceDir = process.env.GATE_EVIDENCE ?? '.gate';
 
 if (webServerCommand && !baseURL) {
   throw new Error(
@@ -21,10 +23,14 @@ export default defineConfig({
   // A gate run is deterministic: no retries, no .only left behind in CI.
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
+  // In CI (the gate's verify run) a missing or changed baseline fails instead of
+  // writing: a verify station must not accept a snapshot nobody reviewed.
+  updateSnapshots: process.env.CI ? 'none' : 'missing',
+  outputDir: `${evidenceDir}/test-results`,
   reporter: [
     ['list'],
-    ['json', { outputFile: '.gate/playwright.json' }],
-    ['html', { open: 'never', outputFolder: '.gate/playwright-html' }],
+    ['json', { outputFile: `${evidenceDir}/playwright.json` }],
+    ['html', { open: 'never', outputFolder: `${evidenceDir}/playwright-html` }],
   ],
   expect: {
     toHaveScreenshot: { maxDiffPixelRatio: 0.01 },

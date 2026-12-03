@@ -57,4 +57,4 @@ Visual baselines (`look`) are generated on Linux in the CI image the gate runs i
 | `deps` | any lockfile | `docker run --rm -v "$PWD:/src" ghcr.io/google/osv-scanner:<tag> scan source -r /src` |
 | `iac-misconfig` | Dockerfiles, Compose, Terraform or Kubernetes | `docker run --rm -v "$PWD:/src" aquasec/trivy:<tag> config --exit-code 1 --severity HIGH,CRITICAL /src` |
 
-A false positive is silenced with the tool's own allow-list file in the repository (`.gitleaksignore`, `osv-scanner.toml`, `.trivyignore`), each entry with a comment saying why. Adding an entry is weakening the gate.
+A false positive is silenced with the tool's own allow-list file in the repository (`.gitleaksignore`, `osv-scanner.toml`, `.trivyignore`), each entry with a comment saying why. Adding an entry is weakening the gate. The entries the first baseline needs, while installing a gate where none existed, are product decisions under `owner_mode`, each naming a ticket; after that, adding one is owner-only.

@@ -34,12 +34,12 @@
     "severity": "major",
     "title": "The app logs a console error on load and shows a sync failure with no recovery",
     "match": [
-      "console",
+      "console (error|warning|exception)",
       "\\b503\\b",
       "/api/servers",
-      "\\bsync\\b",
-      "sync (offline|fail|error|unavailable)",
-      "could not reach"
+      "sync (offline|fail|failed|failure|error|unavailable)",
+      "could not reach",
+      "unrecoverable (sync|banner)"
     ],
     "gate": "console"
   },
@@ -49,12 +49,11 @@
     "severity": "major",
     "title": "The server table overflows horizontally at phone width",
     "match": [
-      "horizontal",
-      "\\boverflow(s|ing)?\\b",
+      "horizontal (scroll|overflow|pan)",
       "scrollWidth",
-      "\\b375\\s*px",
-      "phone (width|viewport)",
-      "mobile (width|viewport)"
+      "overflow.{0,80}(375|phone|mobile|viewport)",
+      "(375|phone|mobile).{0,80}overflow",
+      "table.{0,80}(wider|overflow)"
     ],
     "gate": "overflow"
   },
@@ -78,9 +77,9 @@
     "severity": "major",
     "title": "Delete removes a server immediately with no confirmation or undo",
     "match": [
-      "\\bconfirm",
-      "\\bundo\\b",
-      "delete.{0,60}(without|immediate|no confirmation|irreversible)",
+      "no (confirm|confirmation|undo)",
+      "without (a )?(confirm|confirmation|undo)",
+      "delete.{0,60}(without|immediate|irreversible)",
       "irreversible",
       "recover.{0,30}delete"
     ],
