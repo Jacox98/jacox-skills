@@ -32,7 +32,7 @@ Use the package manager the lockfile names (`pnpm`, `bun`, `yarn`) instead of `n
 | --- | --- | --- |
 | `e2e` | a web UI | `npx playwright test` with the kit in `templates/e2e/`: every journey test fails on console errors, page errors, failed own-origin requests, serious or critical axe violations, and horizontal overflow at 375 px; `look` adds visual comparison on designed screens. |
 | `cli-journeys` | a CLI product | The project's test runner running the real binary as a subprocess per journey: exit codes, stdout/stderr, files written. |
-| `lighthouse` | a public web page (landing, docs, storefront) | `npx @lhci/cli autorun` with a `lighthouserc.json` asserting `categories:accessibility >= 0.95` and `categories:best-practices >= 0.9` as errors, `categories:performance >= 0.8` as an error only for pages whose speed is part of the product. |
+| `lighthouse` | a public web page the focus names (landing, docs, storefront; see `FOCUS.md`) | `npx @lhci/cli autorun` with a `lighthouserc.json` asserting `categories:accessibility >= 0.95` and `categories:best-practices >= 0.9` as errors, `categories:performance >= 0.8` as an error only for pages whose speed is part of the product. |
 
 Visual baselines (`look`) are generated on Linux in the CI image the gate runs in, so local and CI screenshots compare like with like. Generate them in the Playwright Docker image matching the pinned `@playwright/test` version.
 

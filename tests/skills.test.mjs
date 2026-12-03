@@ -62,8 +62,20 @@ function slug(heading) {
 
 const ENVELOPE = ["verdict", "summary", "findings", "decisions", "questions", "artifacts", "next"];
 
-test("the repository holds the four skills", () => {
-  assert.deepEqual(skills, ["experience-design", "journey-proof", "product-audit", "quality-gates"]);
+test("the repository holds the five skills", () => {
+  assert.deepEqual(skills, [
+    "experience-design",
+    "journey-proof",
+    "product-audit",
+    "product-focus",
+    "quality-gates",
+  ]);
+});
+
+test("every skill reads the focus file", () => {
+  for (const skill of skills) {
+    assert.match(read(`${skill}/SKILL.md`), /`FOCUS\.md`/, `${skill} names FOCUS.md`);
+  }
 });
 
 for (const skill of skills) {

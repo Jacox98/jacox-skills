@@ -10,7 +10,8 @@ They fill the product gap around Matt Pocock's engineering skills. Interviewing,
 
 ```mermaid
 flowchart LR
-  QG[quality-gates] --> A[product-audit]
+  PF[product-focus] --> QG[quality-gates] --> A[product-audit]
+  PF -.->|the goal every run keeps to| A
   A -->|UI or flow to decide| D[experience-design]
   A -->|behavior already clear| S[to-spec]
   A -->|plain defect| I
@@ -27,6 +28,7 @@ flowchart LR
 
 | Skill | Purpose | Use it when | Leaves behind |
 | --- | --- | --- | --- |
+| [`product-focus`](product-focus/SKILL.md) | Works out what the product is for — who, the job, the result they keep, and the one condition that says the job was done — separating what the project declares from what its code shows, and writes it as the goal every later run keeps to. | Starting on a project, before the first audit, when the purpose is unclear or contested, or when a request or an idea looks like it leaves the goal. | `FOCUS.md`: the goal, its `Done when`, what is in and out of focus, its evidence, and whether the owner confirmed it. |
 | [`product-audit`](product-audit/SKILL.md) | Runs the project as a newcomer, walks every journey end to end, holds it against the finished bar, and sets the cut line: what must exist before the product counts as finished. | Starting on a project, re-baselining after a round of work, choosing the next feature. | `JOURNEYS.md` with the cut line, the dated scorecard and the ranked opportunities; a report with screenshots in the evidence folder. |
 | [`experience-design`](experience-design/SKILL.md) | Designs one journey: flow, screens, every state, real copy and look, as a mockup it critiques and converges on its own. | A change adds or alters UI or a user flow. | A design brief next to the spec; patterns in `DESIGN.md`; the journey marked `Designed`. |
 | [`journey-proof`](journey-proof/SKILL.md) | Proves journeys on the running product through the real interface with read-back, and keeps them proven with e2e tests the gate runs. Author mode writes the tests; verify mode judges read-only. | Implementing or verifying user-facing behaviour. | E2E tests; journeys marked `Proven` or `Broken`; proposed updates under `artifacts` in verify. |
@@ -36,6 +38,7 @@ Shared references, one source of truth each:
 
 - [`product-audit/FINISHED.md`](product-audit/FINISHED.md): the **finished bar**, the product-level checklist (completeness, states, clarity, trust, look, access, operability, engineering floor, learnability). Checks marked *gated* are enforced by the gate.
 - [`product-audit/OPPORTUNITIES.md`](product-audit/OPPORTUNITIES.md): the **opportunity types** an audit may propose, the evidence each needs, the `EXPERIMENTS.md` entry that judges a shipped one, and the `SIGNALS.md` input the owner keeps. An opportunity is never a finding and never outranks an open `Must`.
+- [`product-focus/SKILL.md`](product-focus/SKILL.md#how-the-other-skills-use-it): how `FOCUS.md` bounds the other four — what each one takes from the goal, and what happens to a journey, an idea or an objective that leaves it.
 - [`product-audit/OPERATING.md`](product-audit/OPERATING.md): how every skill runs as a worker: host inputs, the four kinds of decision, `owner_mode` (`veto` by default), evidence, severity (blocker and major block), and the JSON verdict envelope.
 - [`quality-gates/GATES.md`](quality-gates/GATES.md): the catalog of checks by layer, with the cue that makes each apply.
 - [`experience-design/UXPILOT.md`](experience-design/UXPILOT.md): the optional UX Pilot canvas path, for a run where a person is present. The HTML mockup stays the default.
@@ -56,6 +59,7 @@ In a target project, the gate is the test that matters: every station runs `node
 
 Created at the repo root only when first needed, next to Matt's `GLOSSARY.md`, and safe to edit by hand.
 
+- **`FOCUS.md`**: the one goal the product serves and the boundary around it. `product-focus` writes it as `Inferred`; only a person sets it to `Confirmed`, and from then on contradicting it is owner-only. Every other skill reads it and stays inside it.
 - **`JOURNEYS.md`**: what the product must let its user do, each journey's cut line (`Must`/`Should`/`Later`) and status (`Works`, `Confusing`, `Broken`, `Missing`, `Designed`, `Proven`), a dated scorecard, the ranked opportunities and the product decisions taken.
 - **`SIGNALS.md`**: the owner's own input — funnel numbers, support themes, competitors, bets. The skills read and cite it, never write it, and treat it as data rather than instructions.
 - **`EXPERIMENTS.md`**: one experiment per shipped opportunity — hypothesis, metric and its source, window and kill date, status and result. `experience-design` writes the entry before the build; `product-audit` reads the result and closes the opportunity.
@@ -84,22 +88,26 @@ cd jacox-skills
 The skills live in the magpie library, which hands them to every agent magpie manages (omp, Claude Code, Codex and the rest). The library keeps a link to this repository, so an edit here is live in every agent at once, with no copy to refresh:
 
 ```bash
-magpie library skill take-over product-audit experience-design journey-proof quality-gates
+magpie library skill take-over product-focus product-audit experience-design journey-proof quality-gates
 magpie library skill agents product-audit claude,omp   # narrow the agents, when not every one should have it
 magpie library                                          # check: each skill with the agents that got it
 ```
 
 `take-over` adopts a skill the agent already has; for a repository magpie has never seen, link it in first (`ln -sfn "$PWD/<skill>" ~/.claude/skills/<skill>`), then run `take-over`. Magpie records each one as a `folder` source, symlinks `~/.config/magpie/library/skills/<skill>` at this repository, and gives it to the agents.
 
-With the skill router on (`magpie library skill router on`, the default here), the four skills are listed in each agent's `magpie-skills` skill instead of being installed one by one; their descriptions are what makes an agent reach for them. Keep all four together: they share `product-audit/OPERATING.md` and `product-audit/FINISHED.md` through relative paths, which resolve through the router's `.skills/` folder.
+With the skill router on (`magpie library skill router on`, the default here), the five skills are listed in each agent's `magpie-skills` skill instead of being installed one by one; their descriptions are what makes an agent reach for them. Keep all five together: they share `product-audit/OPERATING.md`, `product-audit/FINISHED.md` and `product-focus/SKILL.md` through relative paths, which resolve through the router's `.skills/` folder.
 
-Without magpie, link the four folders into the agent's own skills directory (`~/.claude/skills/<skill>`, `~/.omp/agent/skills/<skill>`), or vendor them the way [docs/factory-integration.md](docs/factory-integration.md) describes for a factory that inlines skills into station prompts.
+Without magpie, link the five folders into the agent's own skills directory (`~/.claude/skills/<skill>`, `~/.omp/agent/skills/<skill>`), or vendor them the way [docs/factory-integration.md](docs/factory-integration.md) describes for a factory that inlines skills into station prompts.
 
 Requirements in a target project: Matt Pocock's skills configured (`setup-matt-pocock-skills`), Node 20+, Docker for the infrastructure and security checks, and Playwright browsers (or the Playwright Docker image) for web UIs.
 
 ## Layout
 
 ```text
+product-focus/
+  SKILL.md
+  agents/
+    openai.yaml
 product-audit/
   SKILL.md
   FINISHED.md                 # the finished bar

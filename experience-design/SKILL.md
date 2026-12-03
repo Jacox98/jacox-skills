@@ -13,7 +13,7 @@ Read [OPERATING.md](../product-audit/OPERATING.md) first: it owns decisions, evi
 
 ### 1. Scope
 
-Read `JOURNEYS.md` (its scorecard and decisions), `DESIGN.md`, `GLOSSARY.md`, the objective and the latest audit report when one exists. Take the journey the objective names; otherwise the first `Must` journey whose status is not `Works`, `Designed` or `Proven`.
+Read `FOCUS.md` when the project has one: the user and the job it names are what every screen in this design must serve, and a design that would have to leave the focus is raised, never drawn ([product-focus](../product-focus/SKILL.md#how-the-other-skills-use-it)). Then read `JOURNEYS.md` (its scorecard and decisions), `DESIGN.md`, `GLOSSARY.md`, the objective and the latest audit report when one exists. Take the journey the objective names; otherwise the first `Must` journey whose status is not `Works`, `Designed` or `Proven`.
 
 When the objective names an **opportunity** (`O1`, `O2`, … in `JOURNEYS.md`, see [OPPORTUNITIES.md](../product-audit/OPPORTUNITIES.md)), design the journey it implies: it has no entry yet, so write one into `JOURNEYS.md` with the cut line the audit gave the opportunity, and move the opportunity to `Designing`. Keep the opportunity's **Not included** as your scope boundary; widening it is a product decision.
 

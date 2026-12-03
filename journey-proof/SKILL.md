@@ -24,7 +24,7 @@ Steps 1-3 and 6 apply to both; step 4 is author only; step 5 is verify only.
 
 ### 1. Select
 
-Take the journeys the objective names. Otherwise take those whose steps the change touches: read the spec and tickets, `git diff <base>...HEAD`, and `JOURNEYS.md`. Read `DESIGN.md` and the design brief for the states, copy and patterns the built journey must show.
+Take the journeys the objective names. Otherwise take those whose steps the change touches: read the spec and tickets, `git diff <base>...HEAD`, and `JOURNEYS.md`; when `FOCUS.md` exists, prove the journeys carrying its `Done when` first, and treat an expectation that only makes sense outside the focus as a `minor` finding for `product-audit` rather than a pass or a fail ([product-focus](../product-focus/SKILL.md#how-the-other-skills-use-it)). Read `DESIGN.md` and the design brief for the states, copy and patterns the built journey must show.
 
 Write a proof plan table in `<evidence_dir>/plan.md`:
 

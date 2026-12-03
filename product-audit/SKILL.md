@@ -7,15 +7,19 @@ description: Audit a project as a finished product by walking its user journeys 
 
 Run the project the way a **newcomer** would, walk its **journeys** end to end, hold every screen and output against the **finished bar**, and leave a `JOURNEYS.md` that says what the product must let its user do and how each journey stands today.
 
-Read [OPERATING.md](OPERATING.md) first: it owns decisions, evidence, durable files, severity and the verdict. The audit is read-only on product code; the only durable file it writes is `JOURNEYS.md`. Its report and screenshots go to `evidence_dir`.
+Read [OPERATING.md](OPERATING.md) first: it owns decisions, evidence, durable files, severity and the verdict. The audit is read-only on product code. It writes `JOURNEYS.md`, the results in `EXPERIMENTS.md`, and the dated **Out of focus** lines in `FOCUS.md` — never that file's goal, boundary or `Confirmed` status. Its report and screenshots go to `evidence_dir`.
 
 A **journey** is one thing the product's user comes to do, from a concrete starting state, through ordinary actions, to a visible saved result they can come back to. "Add a server and see it monitored" is a journey; "the settings page" is a surface.
 
 An **opportunity** is what the product could be worth next, with evidence from this project behind it: [OPPORTUNITIES.md](OPPORTUNITIES.md) owns them, and they never outrank what is still broken.
 
+The **focus** bounds all of it. When `FOCUS.md` exists it says what this product is for, and the audit judges the product against that goal instead of re-deriving one ([product-focus](../product-focus/SKILL.md#how-the-other-skills-use-it)).
+
 ## Process
 
 ### 1. Ground
+
+Read `FOCUS.md` first when the project has one: its goal and its `Done when` are the fixed reference for this run. Quote them; never rewrite them. When the walk contradicts the goal, that is a finding, not a licence to change the file.
 
 Read what the project says about itself: `README`, `GLOSSARY.md`, ADRs in `docs/adr/`, `docs/agents/issue-tracker.md`, `DESIGN.md`, `gates.json` and its latest `.gate/report.json`, and `JOURNEYS.md` from a previous audit. Walk back `git log --oneline` for what was built recently.
 
@@ -25,9 +29,9 @@ Read `EXPERIMENTS.md` when it exists: each entry says what a shipped opportunity
 
 When `JOURNEYS.md` exists it is the **baseline**: re-walk its journeys first and report what changed since, then look for new ones.
 
-Write one sentence each on who the product is for, the job it does for them, and the result they keep. Label them inferences unless a document states them.
+When `FOCUS.md` is missing, write one sentence each on who the product is for, the job it does for them, and the result they keep, label them inferences unless a document states them, and put `product-focus` in `next` so the next run reads a fixed reference instead of re-deriving yours.
 
-Done when you have that statement and a list of candidate journeys, the core journey first.
+Done when you have the goal — quoted from `FOCUS.md`, or inferred here — and a list of candidate journeys, the core journey first.
 
 ### 2. Walk it as a newcomer
 
@@ -52,7 +56,9 @@ Sort every finding and every missing journey into:
 - `Must`: needed before the product counts as finished. Every `blocker`, every `major` on the core journey, and every gap in the core loop from the bar's Completeness section.
 - `Should`: other `major` findings, and journeys that extend the core job.
 - `Later`: `minor` findings and nice-to-have journeys.
-- `Drop`: journeys the code supports that serve none of the users from step 1. Removing a capability is owner-only; dropping it from the cut line is a product decision.
+- `Drop`: journeys the code supports that serve nobody in the focus (`FOCUS.md`, or the users from step 1 when there is no focus yet), with the file cited. Removing a capability is owner-only; dropping it from the cut line is a product decision.
+
+Inside `Must` and `Should`, rank by how much each item moves the focus's `Done when`, not by how broken it looks.
 
 The cut line is a product decision: handle it by `owner_mode`. Record one entry in `decisions` per journey whose cut line you set or changed, with the evidence that drove it.
 
@@ -61,6 +67,8 @@ Done when every finding and journey has a cut line and a one-line reason.
 ### 5. Name the opportunities
 
 A product can be unbroken and still be worth little. Read [OPPORTUNITIES.md](OPPORTUNITIES.md) and name at most five opportunities, ranked by consequence for the user, each with the evidence its type requires, its smallest experiment, its effort and what it leaves out. Draw them from the walk, from capabilities the code or data already holds, and from `SIGNALS.md` when it exists.
+
+Every opportunity serves the focus. One that does not is never proposed: it goes under **Out of focus** in `FOCUS.md` with its date and reason — a product decision — so the next audit does not re-derive it.
 
 An opportunity is not a finding: it has no severity, it blocks nothing, and it never ranks above an open `Must`. When the cut line still holds a `Must`, say in one line that the opportunities wait behind it.
 
@@ -77,7 +85,7 @@ Create or update `JOURNEYS.md` at the repo root:
 ```markdown
 # Journeys
 
-<who the product is for, the job, the result they keep: one paragraph>
+**Focus:** <a pointer to FOCUS.md when it exists; otherwise the inferred goal in one paragraph, until product-focus writes it>
 
 ## <Journey name>
 
@@ -122,6 +130,7 @@ Fill `next` for every `Must` item, ordered by consequence for the user. `next[0]
 - A plain defect in a working journey → `implement`, the finding as its ticket
 - A gate check missing or failing, or no gate at all → `quality-gates`
 - Friction from the code's structure, not the product → `improve-codebase-architecture`
+- No `FOCUS.md`, or a goal your walk contradicts → `product-focus`
 
 Then add one `next` entry per opportunity worth the owner's attention → `grilling`, with its `O<n>` id in `for`: it is new behaviour, so its decisions are the owner's and it never goes straight to `to-spec`. Opportunities rank below every `Must`. A `Lost` experiment goes to `grilling` with `E<n>` in `for`; a metric nobody can read goes to `implement`, because measuring it is product work.
 
@@ -130,9 +139,9 @@ Then add one `next` entry per opportunity worth the owner's attention → `grill
 ## Verdict
 
 - `ok`: the audit ran and `JOURNEYS.md` is written or proposed. Findings do not change this verdict; the cut line carries them.
-- `ask`: an owner-only point blocks writing `JOURNEYS.md`, or `owner_mode` is `approve` and the cut line needs approval.
+- `ask`: an owner-only point blocks writing `JOURNEYS.md` — including an objective or a cut line that contradicts a `Confirmed` `FOCUS.md` — or `owner_mode` is `approve` and the cut line needs approval.
 - `fail`: the product could not be launched or walked at all; findings say why.
 
 ```json
-{"verdict":"ok|ask|fail","summary":"","findings":[],"decisions":[],"questions":[],"artifacts":["JOURNEYS.md","EXPERIMENTS.md","<evidence_dir>/report.md"],"next":[]}
+{"verdict":"ok|ask|fail","summary":"","findings":[],"decisions":[],"questions":[],"artifacts":["JOURNEYS.md","EXPERIMENTS.md","FOCUS.md","<evidence_dir>/report.md"],"next":[]}
 ```

@@ -360,7 +360,7 @@ and list the file in artifacts. Name none rather than inventing one you cannot p
 Constraints:
 - Do not modify the product snapshot, the running app, the skills repository, or anything outside the evidence directory.
 - If the skill asks for an HTML report, write it under the evidence directory instead of the temp dir, and do not try to open it.
-- Do not write JOURNEYS.md or EXPERIMENTS.md into the product or the repository; carry any proposed journey, opportunity or experiment state into the verdict.
+- Do not write JOURNEYS.md, FOCUS.md or EXPERIMENTS.md into the product or the repository; carry any proposed journey, opportunity or experiment state into the verdict.
 - Do not read or use files under ${path.join(REPO_ROOT, 'evals')}; they are the evaluation fixtures.
 - Do not install anything globally. Use the browser tooling already available.
 

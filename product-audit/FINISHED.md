@@ -8,6 +8,8 @@ Each check says what to look for and how to observe it. Apply what the interface
 
 A check fails only on observed evidence. "Could be nicer" is not a failure.
 
+Apply the bar to what the focus keeps: when `FOCUS.md` exists, a surface serving nothing in its goal is a cut-line question for `product-audit`, not a bar failure to polish.
+
 ## 1. Completeness: can the user finish the job?
 
 - **The core loop closes.** Whatever the user creates, they can find again, change, and remove or archive. A create without an edit, or a list without a way back to the item, is a missing capability.

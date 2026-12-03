@@ -20,7 +20,7 @@ The runner, the Playwright kit and the CI workflow are templates in [templates/]
 
 ### 1. Detect
 
-List what the project contains, from files rather than guesses: package manifests and lockfiles, their `scripts`, languages, a web UI (an HTML entry, a frontend framework, a dev server), a CLI binary, Dockerfiles, Compose files, shell scripts, CI workflows, Terraform or Kubernetes manifests, and the existing CI. Read `JOURNEYS.md` for the journeys that need e2e tests.
+List what the project contains, from files rather than guesses: package manifests and lockfiles, their `scripts`, languages, a web UI (an HTML entry, a frontend framework, a dev server), a CLI binary, Dockerfiles, Compose files, shell scripts, CI workflows, Terraform or Kubernetes manifests, and the existing CI. Read `JOURNEYS.md` for the journeys that need e2e tests, and `FOCUS.md` when it exists for whether a product check applies at all: a Lighthouse budget belongs to a page the focus names, not to every page that happens to be public ([product-focus](../product-focus/SKILL.md#how-the-other-skills-use-it)).
 
 Done when every row of the [catalog](GATES.md) has been marked applicable or not, with the file that decides it.
 

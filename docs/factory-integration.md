@@ -4,7 +4,7 @@ How a factory that runs autonomous workers station by station (BB Factory or a s
 
 ## What the host provides
 
-Each station prompt carries the skill's `SKILL.md` (inlined, or as a path the worker reads) plus the inputs from [OPERATING.md](../product-audit/OPERATING.md#inputs-from-the-host): `objective`, `scope`, `owner_mode`, `evidence_dir`, `base`, `writes`, `mode`, `signals`. The skills' sibling files (`FINISHED.md`, `OPERATING.md`, `GATES.md`, `templates/`) must travel with them at the same relative paths: vendor the four folders whole.
+Each station prompt carries the skill's `SKILL.md` (inlined, or as a path the worker reads) plus the inputs from [OPERATING.md](../product-audit/OPERATING.md#inputs-from-the-host): `objective`, `scope`, `owner_mode`, `evidence_dir`, `base`, `writes`, `mode`, `signals`. The skills' sibling files (`FINISHED.md`, `OPERATING.md`, `OPPORTUNITIES.md`, `GATES.md`, `templates/`, and `product-focus/SKILL.md`, which the others link for the focus rules) must travel with them at the same relative paths: vendor the five folders whole.
 
 The host adds a short "how this station differs from the skill" section only for what is truly station-specific (branch names, commit rights, the tracker). It never needs to strip interaction: the skills already end in a verdict instead of waiting for a person.
 
@@ -19,7 +19,7 @@ A factory whose workers run as agents magpie manages (omp, Claude Code, Codex) n
 ```mermaid
 flowchart LR
   subgraph Onboarding
-    QG1[quality-gates: install] --> PA1[product-audit]
+    PF[product-focus] --> QG1[quality-gates: install] --> PA1[product-audit]
   end
   subgraph "Feature run"
     G[grill] --> ED{UI or flow changes?}
@@ -39,6 +39,7 @@ flowchart LR
 
 | Station | Skill and mode | Host input | Verdict → transition |
 | --- | --- | --- | --- |
+| Focus (first run on a project, or when the goal is contested) | `product-focus` | `writes` granted | `ok` → onboarding continues; `ask` → park: two products to choose between, or a `Confirmed` goal that would have to change |
 | Onboarding a project | `quality-gates` (install), then `product-audit` | `writes` granted | `ok` → continue; `ask`/`fail` → park for the owner |
 | Design (after grill, when the objective touches UI or a user flow) | `experience-design` (HTML mockup; the UX Pilot canvas only when a person is present, see [UXPILOT.md](../experience-design/UXPILOT.md)) | `writes` granted, `scope` = the journey | `ok` → spec; `ask`/`fail` → park |
 | Spec | The host's spec skill, reading the design brief | | |
@@ -58,7 +59,9 @@ The gate command is the run's verify command. A host that derives CI from projec
 - `autonomous`: decisions are recorded; nothing waits.
 - `approve`: product decisions park the run as an `ask`.
 
-Owner-only points (money, authority, credentials, irreversible effects, spec or ADR contradictions, weakening a gate) always park the run, whatever the mode. A UX Pilot design run spends credits, so it is one of them.
+`FOCUS.md` is the project's goal, and its `Status` line decides how hard it binds: an `Inferred` goal (written by `product-focus`) binds the workers but not the owner, so a request of theirs that leaves it is carried out with the conflict recorded; a `Confirmed` goal is owner-only to contradict. The owner confirms by editing that line — the host should surface it the way it surfaces a veto decision, and no station promotes it.
+
+Owner-only points (money, authority, credentials, irreversible effects, spec, ADR or `Confirmed` focus contradictions, weakening a gate) always park the run, whatever the mode. A UX Pilot design run spends credits, so it is one of them.
 
 ## Choosing the next feature
 
@@ -74,11 +77,12 @@ At the same maintenance run the audit closes the experiments in `EXPERIMENTS.md`
 - A diff that weakens the gate needs an owner decision on record: removing a check, setting `blocking: false`, adding or extending a waiver, raising a threshold, adding an allow-list entry, or accepting a visual baseline outside the designed screens. Adding checks and tightening them is the gate's ratchet and needs none. The host's review should reject a weakening diff without the decision.
 - `minor` findings go into the PR body and the next audit's baseline; they never block.
 - Opportunities are not findings: they carry no severity, never block verify or delivery, and only enter a run through `grilling` after the owner picks one.
+- A diff that builds a capability `FOCUS.md` lists as out of focus needs an owner decision on record; the host's review should reject it otherwise.
 
 ## Mapping onto BB Factory today
 
 For reference when the integration is built (`~/Projects/bb-factory`, December 2026):
 
-- Vendor the four folders the way `scripts/vendor-matt-skills.mjs` vendors Matt Pocock's skills, and inline them with `skillSection`.
-- Verdicts map directly: `journey-proof` verify returns `pass|fail|ask` like the verify station; `quality-gates`, `product-audit` and `experience-design` return `ok|ask|fail` like the spec and setup stations.
-- New pieces: a `design` station in the feature Procedure between grill and spec, `owner_mode` in the project's Autonomy policy, `node scripts/gate.mjs` as the default `verifyCommand` and as the CI command when `gates.json` exists, and the scorecard and decisions in `JOURNEYS.md` as the evidence behind `pilot announce`.
+- Vendor the five folders the way `scripts/vendor-matt-skills.mjs` vendors Matt Pocock's skills, and inline them with `skillSection`.
+- Verdicts map directly: `journey-proof` verify returns `pass|fail|ask` like the verify station; `product-focus`, `quality-gates`, `product-audit` and `experience-design` return `ok|ask|fail` like the spec and setup stations.
+- New pieces: a `focus` station ahead of onboarding, a `design` station in the feature Procedure between grill and spec, `owner_mode` in the project's Autonomy policy, `node scripts/gate.mjs` as the default `verifyCommand` and as the CI command when `gates.json` exists, and the scorecard and decisions in `JOURNEYS.md` as the evidence behind `pilot announce`.

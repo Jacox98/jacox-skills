@@ -6,7 +6,7 @@ An **opportunity** is not a finding. It has no severity, it never blocks a verdi
 
 ## The rule that keeps them honest
 
-Every opportunity points at something in **this** project: a behaviour you observed while walking it, a capability its code or data already holds, or a line in the signals file. An idea you cannot point at is a guess, and a guess belongs in `grilling` with the owner, not in an audit. Say `inference` on anything you reasoned to rather than saw.
+Every opportunity serves the goal in `FOCUS.md` when the project has one; an idea outside that goal is not an opportunity but a dated line under its **Out of focus**. Every opportunity also points at something in **this** project: a behaviour you observed while walking it, a capability its code or data already holds, or a line in the signals file. An idea you cannot point at is a guess, and a guess belongs in `grilling` with the owner, not in an audit. Say `inference` on anything you reasoned to rather than saw.
 
 At most five per run, ranked by consequence for the user. Fewer is normal.
 

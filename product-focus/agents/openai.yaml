@@ -1,0 +1,5 @@
+interface:
+  display_name: "Product Focus"
+  short_description: "The one goal the product must serve"
+policy:
+  allow_implicit_invocation: true
