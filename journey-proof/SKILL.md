@@ -38,7 +38,7 @@ Done when every case has an expected result an outsider could check, and the fal
 
 ### 2. Launch it for real
 
-Start the product the way its user does: the documented command, a real build, real dependencies (the database, queue or service it really uses, in containers where the project provides them). Start first-use cases from a clean state.
+Start the product the way its user does: the documented command, a real build, real dependencies (the database, queue or service it really uses, in containers where the project provides them). Start first-use cases from a clean instance in an isolated home or data directory with no credentials, never from the owner's populated one: a populated instance cannot show the empty and not-configured states this case exists for.
 
 Fake only an outer edge that is unsafe or unreachable (a payment provider, a third-party API without a sandbox); name each fake and keep the behavior under proof on the real side of it.
 

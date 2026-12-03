@@ -37,11 +37,11 @@ Done when you have the goal — quoted from `FOCUS.md`, or inferred here — and
 
 Install and launch using only the instructions the project gives. A launch that needs knowledge the docs don't hold is the first finding (lens `operability`).
 
-Drive every candidate journey through the real interface: browser automation for web UIs (Playwright, or the browser tool the host provides), the real process for CLIs and services, the real window for desktop apps. Start from first use (empty data, no configuration), then repeat with realistic data. Come back after a reload or restart to check the result stayed.
+Drive every candidate journey through the real interface: browser automation for web UIs (Playwright, or the browser tool the host provides), the real process for CLIs and services, the real window for desktop apps. Walk every journey twice, and record both passes: first on a **clean instance** with empty data and no configuration, then with realistic data. The clean pass is mandatory and is never replaced by a walk on the owner's own data: a populated instance hides every empty, first-use and not-configured state (a list that says "Nothing to show", a status that reads "ok" for a feature never set up). Build the clean instance from the project's own launch instructions in an isolated home or data directory, with no credentials; when the product needs a host (a gateway, a database, a platform), start a throwaway one beside it. When a clean instance cannot be built, say so as a finding with lens `operability`, and mark every journey's first-use result `not observed`, never `Works`. Come back after a reload or restart to check the result stayed.
 
 At every step save evidence in `evidence_dir`: screenshots at both widths, or the exact command and output. Note what a newcomer would expect to do next and whether the interface tells them how. Before calling a capability missing, search the code for it.
 
-Done when every candidate journey has been attempted with an observed outcome and evidence per step, and every journey you could not run is listed with its exact blocker.
+Done when every candidate journey has been attempted on a clean instance and with realistic data, each with an observed outcome and evidence per step, and every journey you could not run is listed with its exact blocker.
 
 ### 3. Hold it against the finished bar
 

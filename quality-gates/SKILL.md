@@ -59,7 +59,7 @@ Done when every layer has been seen red on a deliberate violation and green afte
 
 ### 6. Hand off
 
-Commit the gate when `writes` is granted. Report the checks by layer, the waivers with their tickets and dates, and the prerequisites CI needs (secrets, Docker, browsers). Fill `next` with `journey-proof` for every `Must` journey without an e2e test.
+Commit the gate when `writes` is granted. Report the checks by layer, the waivers with their tickets and dates, and the prerequisites CI needs (secrets, Docker, browsers). Every `Must` journey without an e2e test is a `major` finding (lens `code`), never silence: a gate with no `e2e` check does not protect the journeys, and the report says so in its first line. When the product has no server the kit can start (a plugin, an extension, a desktop shell), say what harness the e2e needs (a throwaway host, a fixture backend) and put it in `next` as an `implement` ticket. Fill `next` with `journey-proof` for every `Must` journey without an e2e test.
 
 ## Rules for every station
 
